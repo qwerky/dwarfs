@@ -1,10 +1,12 @@
 var cheatmode = true;
 
 $(document).ready(function() {
-	//init
-	var d = dwarfs.addCitizen();
-	d.job = "foraging";
-	setInterval(tick, 1000);
+	//Carry on from the saved game, or start a new one with a single foraging dwarf
+	if (!load()) {
+		var d = dwarfs.addCitizen();
+		d.job = "foraging";
+	}
+	setInterval(tick, constants.tickLength);
 	
 	//Handle list select click
 	$("div.list-holder").on("click", "div", function() {
@@ -29,6 +31,7 @@ function tick() {
 	
 	resources.tick();
 	kingdom.tick();
+	manufacturing.tick();
 }
 
 // rolls a dice to determine if chance a in b succeeds

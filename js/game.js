@@ -1,189 +1,295 @@
-Storage.prototype.setObject = function(key, value) {
-    this.setItem(key, JSON.stringify(value));
-};
+//One namespaced key for the whole save. Pages on the same github.io site share localStorage, so generic keys could clash.
+var SAVE_KEY = "dwarfs.save";
+var SAVE_BACKUP_KEY = "dwarfs.save.backup";
+var SAVE_BROKEN_KEY = "dwarfs.save.broken";	//a save that failed to load is moved here, so it's not lost
 
-Storage.prototype.getObject = function(key) {
-    var value = this.getItem(key);
-    return value && JSON.parse(value);
-};
+//Increase this whenever the shape of the save changes, and add a migration step to load()
+var SAVE_VERSION = 1;
 
 game = {
-		saveDwarfs: function() {
-			localStorage.setObject("dwarfs", dwarfs);
-			
-			var unlockedJobs = [];
-			$("div#dwarfs-panel").find("tr").each(function() {
-				var tr = $(this);
-				if (!tr.hasClass("hidden")) {
-					var job = tr.data("job");
-					unlockedJobs.push(job);
-				}
-			});
-			localStorage.setObject("unlockedJobs", unlockedJobs);
-		},
-		
-		loadDwarfs: function() {
-			var loadedDwarfs = localStorage.getObject("dwarfs");
-			dwarfs.citizens = loadedDwarfs.citizens;
-			dwarfs.capacity = loadedDwarfs.capacity;
-			dwarfs.residents = loadedDwarfs.residents;
-			dwarfs.jobs = loadedDwarfs.jobs;
-			dwarfs.workspace = loadedDwarfs.workspace;
-			
-			var unlockedJobs = localStorage.getObject("unlockedJobs");
-			for (var i=0; i<unlockedJobs.length; i++) {
-				var job = unlockedJobs[i];
-				$("tr[data-job='" + job + "']").removeClass("hidden");
-			}
-			$("span#numSmiths").text(dwarfs.jobs.smithing);
-		},
-		
-		saveKingdom: function() {
-			localStorage.setObject("kingdom", kingdom);
-		},
-		
-		loadKingdom: function() {
-			var loadedKingdom = localStorage.getObject("kingdom");
-			kingdom.sizeUsed = loadedKingdom.sizeUsed;
-			kingdom.freeSpace = loadedKingdom.freeSpace;
-			
-			$("div#kingdom-buildings").empty();
-			
-			for (var i=0; i<kingdom.buildings.length; i++) {
-				var a = kingdom.buildings[i];
-				var b = loadedKingdom.buildings[i];
-				
-				//Only need to set things that change
-				a.owned = b.owned;
-				a.appeared = b.appeared;
-				a.unlocked = b.unlocked;
-				a.spaceRequired = b.spaceRequired;
-				a.cost = b.cost;
-				
-				if (a.appeared) {
-					kingdom.show(a.name, i);
-				}
-			}
-			
-			if (kingdom.buildings[1].owned > 0) {
-				$("a.tab-header[data-tab='research-panel']").removeClass("hidden");
-			}
-			if (kingdom.buildings[3].owned > 0) {
-				$("a.tab-header[data-tab='smithing-panel']").removeClass("hidden");
-			}
-		},
-		
-		saveManufacturing: function() {
-			localStorage.setObject("manufacturing", manufacturing);
-		},
-		
-		loadManufacturing: function() {
-			var loadedManufacturing = localStorage.getObject("manufacturing");
-			manufacturing.stock = loadedManufacturing.stock;
-			
-			for (var prop in manufacturing.recipes) {
-				var a = manufacturing.recipes[prop];
-				var b = loadedManufacturing.recipes[prop];
-				
-				//Only need to set things that change
-				a.visible = b.visible;
-				
-				if (a.visible) {
-					$("div#smithing-recipes").append('<div data-recipe="' + a.key + '" class="recipe no-select">' + a.name + '<span class="right">' + manufacturing.stock[prop] + '</span></div>');
-				}
-			}
-			//TODO save/load items that are currently in progress, ie are in the queue
-		},
-		
-		saveResearch: function() {
-			localStorage.setObject("research", research);
-		},
-		
-		loadResearch: function() {
-			var loadedResearch = localStorage.getObject("research");
+		//Builds a plain object holding only game state. Definitions (names, base costs, tooltips),
+		//functions and UI are never saved. Anything that can be worked out from this state is left out too:
+		// - job counts and citizen total come from the residents
+		// - job workspace comes from the number of buildings owned
+		// - building costs and space are the base values escalated by the number owned
+		// - tools in use come from the residents' tools
+		// - unlocked jobs, resources and tabs come from buildings owned and research done
+		getState: function() {
+			var state = {
+				version: SAVE_VERSION,
+				savedAt: Date.now(),
 
-			$("div#research-items").empty();
+				dwarfs: {
+					capacity: dwarfs.capacity,
+					residents: []
+				},
+
+				resources: {
+					foundMountain: resources.foundMountain,
+					stuff: {}
+				},
+
+				kingdom: {
+					sizeUsed: kingdom.sizeUsed,
+					freeSpace: kingdom.freeSpace,
+					buildings: {}
+				},
+
+				research: {},
+
+				manufacturing: {
+					stock: {},
+					queue: []
+				}
+			};
+
+			for (var i=0; i<dwarfs.residents.length; i++) {
+				var d = dwarfs.residents[i];
+				state.dwarfs.residents.push({
+					name: d.name,
+					job: d.job,
+					tool: d.tool
+				});
+			}
+
+			for (var prop in resources.stuff) {
+				state.resources.stuff[prop] = resources.stuff[prop];
+			}
+
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				var b = kingdom.buildings[i];
+				state.kingdom.buildings[b.key] = {
+					owned: b.owned,
+					appeared: b.appeared,
+					unlocked: b.unlocked
+				};
+			}
+
 			for (var prop in research.ideas) {
-				var a = research.ideas[prop];
-				var b = loadedResearch.ideas[prop];
-				
-				//Only need to set things that change
-				a.researched = b.researched;
-				a.visible = b.visible;
-				
-				if (a.visible && !a.researched) {
-					$("div#research-items").append('<div data-idea="' + a.key + '" class="research no-select">' + a.name + '</div>');
-				}
+				var idea = research.ideas[prop];
+				state.research[prop] = {
+					researched: idea.researched,
+					visible: idea.visible
+				};
+			}
+
+			for (var prop in manufacturing.stock) {
+				state.manufacturing.stock[prop] = manufacturing.stock[prop];
+			}
+
+			for (var i=0; i<manufacturing.queue.length; i++) {
+				var job = manufacturing.queue[i];
+				state.manufacturing.queue.push({
+					recipe: job.recipe,
+					elapsed: job.elapsed
+				});
+			}
+
+			return state;
+		},
+
+		//Puts a saved state into the game. Only call this on a freshly loaded page: it assumes
+		//everything else (building prices, unlocks, the HTML) is still at its starting values.
+		//Anything missing from the save keeps its starting value, and anything the game no longer has is ignored,
+		//so saves keep working when things are added or removed.
+		applyState: function(state) {
+			var num = function(value, fallback) {
+				return (typeof value === "number" && isFinite(value)) ? value : fallback;
+			};
+			
+			//Resources
+			resources.foundMountain = state.resources.foundMountain === true;
+			for (var prop in resources.stuff) {
+				resources.stuff[prop] = num(state.resources.stuff[prop], resources.stuff[prop]);
 			}
 			
-			if (research.ideas.coppertools.researched) {
-				$("a.tab-header[data-tab='tools-panel']").removeClass("hidden");
-			}
-		},
-		
-		saveResources: function() {
-			localStorage.setObject("resources", resources);
-			
-			var unlockedResources = [];
-			$("div#resource-panel").find("tr").each(function() {
-				var tr = $(this);
-				if (!tr.hasClass("hidden")) {
-					var resource = tr.data("resource");
-					unlockedResources.push(resource);
+			//Buildings, with prices escalated for the number owned
+			kingdom.sizeUsed = num(state.kingdom.sizeUsed, 0);
+			kingdom.freeSpace = num(state.kingdom.freeSpace, 0);
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				var b = kingdom.buildings[i];
+				var saved = state.kingdom.buildings[b.key];
+				if (saved) {
+					b.owned = num(saved.owned, 0);
+					b.appeared = saved.appeared === true;
+					b.unlocked = saved.unlocked === true || b.unlocked;
 				}
-			});
-			localStorage.setObject("unlockedResources", unlockedResources);
-		},
-		
-		loadResources: function() {
-			var loadedResources = localStorage.getObject("resources");
-			resources.foundMountain = loadedResources.foundMountain;
-			resources.stuff = loadedResources.stuff;
+				kingdom.updatePrice(b);
+			}
 			
+			//Dwarfs. Job counts and workspace are worked out from the residents and buildings
+			dwarfs.capacity = num(state.dwarfs.capacity, dwarfs.capacity);
+			dwarfs.residents = [];
+			for (var i=0; i<state.dwarfs.residents.length; i++) {
+				var r = state.dwarfs.residents[i];
+				var d = new Dwarf();
+				if (typeof r.name === "string") {
+					d.name = r.name;
+				}
+				d.job = dwarfs.jobs.hasOwnProperty(r.job) ? r.job : null;
+				d.tool = manufacturing.recipes.hasOwnProperty(r.tool) ? r.tool : null;
+				dwarfs.residents.push(d);
+			}
+			dwarfs.citizens = dwarfs.residents.length;
+			dwarfs.recountJobs();
+			dwarfs.calculateWorkspace();
+			tools.recountAssigned();
+			
+			//Unlocks. Rather than saving what's been unlocked, re-run the effects that unlocked it.
+			//Mark what's been researched first, so these don't put already-researched ideas back in the research list
+			for (var prop in research.ideas) {
+				var saved = state.research[prop];
+				research.ideas[prop].researched = (saved && saved.researched === true) || false;
+			}
 			if (resources.foundMountain) {
-				$("div#kingdom-panel").removeClass("hidden");
+				resources.revealMountain();
+			}
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				var b = kingdom.buildings[i];
+				if (b.owned > 0 && b.unlocks) {
+					b.unlocks();
+				}
+			}
+			for (var prop in research.ideas) {
+				var idea = research.ideas[prop];
+				if (idea.researched) {
+					idea.action();
+				}
+			}
+			//Restore which ideas have been seen. Ones not yet researched go back in the research list
+			for (var prop in research.ideas) {
+				var idea = research.ideas[prop];
+				var saved = state.research[prop];
+				if (saved && saved.visible === true) {
+					if (idea.researched) {
+						idea.visible = true;
+					} else {
+						research.unlock(idea);
+					}
+				}
 			}
 			
-			var unlockedResources = localStorage.getObject("unlockedResources");
-			for (var i=0; i<unlockedResources.length; i++) {
-				var resource = unlockedResources[i];
-				$("tr[data-resource='" + resource + "']").removeClass("hidden");
+			//Building list, now that research has finished unlocking things
+			$("div#kingdom-buildings").empty();
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				var b = kingdom.buildings[i];
+				if (b.appeared) {
+					kingdom.show(b.name, i);
+				}
 			}
-		},
-		
-		saveTools: function() {
-			localStorage.setObject("tools", tools);
-		},
-		
-		loadTools: function() {
-			var loadedTools = localStorage.getObject("tools");
-			tools.assigned = loadedTools.assigned;
-		},
+			
+			//Smithing. Research has already unlocked the recipes, so just fill in stock and the queue
+			for (var prop in manufacturing.stock) {
+				manufacturing.stock[prop] = num(state.manufacturing.stock[prop], 0);
+			}
+			manufacturing.queue = [];
+			for (var i=0; i<state.manufacturing.queue.length; i++) {
+				var job = state.manufacturing.queue[i];
+				if (manufacturing.recipes.hasOwnProperty(job.recipe)) {
+					manufacturing.queue.push({
+						recipe: job.recipe,
+						elapsed: num(job.elapsed, 0)
+					});
+				}
+			}
+			manufacturing.renderQueue();
+		}
 };
 
 function autosave() {
-	save();
-	$("span#autosave").show();
-	$("span#autosave").fadeOut("slow");
+	if (save()) {
+		$("span#autosave").show();
+		$("span#autosave").fadeOut("slow");
+	}
 }
 
+//Writes the game state to localStorage, keeping the previous save as a backup.
+//Returns true if the save worked.
 function save() {
-	game.saveDwarfs();
-	game.saveKingdom();
-	game.saveManufacturing();
-	game.saveResearch();
-	game.saveResources();
-	game.saveTools();
+	try {
+		var json = JSON.stringify(game.getState());
+
+		var previous = localStorage.getItem(SAVE_KEY);
+		if (previous !== null) {
+			localStorage.setItem(SAVE_BACKUP_KEY, previous);
+		}
+
+		localStorage.setItem(SAVE_KEY, json);
+		return true;
+	} catch (e) {
+		//Storage can be full, disabled, or blocked (eg some private browsing modes)
+		console.error("Save failed", e);
+		logEvent("The game could not be saved: " + e.message);
+		return false;
+	}
 }
 
+//Steps that upgrade an old save to the next version. migrations[1] turns a version 1 save into version 2, and so on.
+//When the save's shape changes: increase SAVE_VERSION and add a step here.
+var migrations = {
+};
+
+//Upgrades a save to the current version, step by step. Throws if it can't.
+function migrate(state) {
+	if (state === null || typeof state !== "object" || typeof state.version !== "number") {
+		throw new Error("it isn't a Dwarfs save");
+	}
+	if (state.version > SAVE_VERSION) {
+		throw new Error("it was made by a newer version of the game");
+	}
+	while (state.version < SAVE_VERSION) {
+		if (!migrations[state.version]) {
+			throw new Error("there's no way to upgrade a version " + state.version + " save");
+		}
+		migrations[state.version](state);
+		state.version++;
+	}
+	return state;
+}
+
+//Reads and upgrades the save stored under [key]. Returns null if there isn't one; throws if it's unreadable.
+function readSave(key) {
+	var json = localStorage.getItem(key);
+	if (json === null) {
+		return null;
+	}
+	return migrate(JSON.parse(json));
+}
+
+//Loads the saved game. Only call this once, on a freshly loaded page, before the game starts ticking.
+//Returns true if a save was loaded, false if there was none (or none could be read), meaning start a new game.
 function load() {
-	game.loadDwarfs();
-	game.loadKingdom();
-	game.loadManufacturing();
-	game.loadResearch();
-	game.loadResources();
-	game.loadTools();
+	var state = null;
+	try {
+		state = readSave(SAVE_KEY);
+	} catch (e) {
+		console.error("Load failed", e);
+		
+		//Keep the broken save somewhere safe, so the next save doesn't overwrite it or push it into the backup
+		localStorage.setItem(SAVE_BROKEN_KEY, localStorage.getItem(SAVE_KEY));
+		localStorage.removeItem(SAVE_KEY);
+		
+		try {
+			state = readSave(SAVE_BACKUP_KEY);
+			if (state !== null) {
+				logEvent("Your save couldn't be loaded because " + e.message + ", so the backup from the save before it was loaded instead.");
+			}
+		} catch (e2) {
+			console.error("Loading the backup failed", e2);
+		}
+		if (state === null) {
+			logEvent("Your save couldn't be loaded because " + e.message + ", so a new game has started. The old save has been kept in localStorage as " + SAVE_BROKEN_KEY + ".");
+			return false;
+		}
+	}
+	
+	if (state === null) {
+		return false;
+	}
+	
+	game.applyState(state);
 	renderPanels();
+	return true;
 }
 
 $(document).ready(function() {
@@ -192,8 +298,9 @@ $(document).ready(function() {
 		save();
 	});
 	
+	//Going back to the last save: reload the page, which loads it on startup
 	$("a#load").click(function() {
-		load();
+		location.reload();
 	});
 	
 	setInterval(autosave, 180000);

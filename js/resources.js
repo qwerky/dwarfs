@@ -131,16 +131,21 @@ resources = {
 			
 			// Unlock kingdom and stone once enough food has been foraged
 			if (resources.stuff.food > 20 && !resources.foundMountain) {
-				$("div#kingdom-panel").removeClass("hidden");
-				$("tr#digging-prof").removeClass("hidden");
-				$("td#resource-stone").parent("tr").removeClass("hidden");
-				logEvent("You come accross a rocky mountain. Looks like a nice place to start digging.");
 				resources.foundMountain = true;
+				resources.revealMountain();
+				logEvent("You come across a rocky mountain. Looks like a nice place to start digging.");
 			}
 			
 			resources.renderPanel(delta);
 			research.renderPanel();
 			dwarfs.renderPanel();
+		},
+
+		//Shows what finding the mountain opens up. Safe to repeat; also used when loading a save
+		revealMountain: function() {
+			$("div#kingdom-panel").removeClass("hidden");
+			$("tr#digging-prof").removeClass("hidden");
+			$("td#resource-stone").parent("tr").removeClass("hidden");
 		}
 };
 

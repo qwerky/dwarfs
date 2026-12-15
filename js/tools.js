@@ -5,6 +5,17 @@ tools = {
 			
 		},
 		
+		//Recounts how many of each tool are in use from the residents
+		recountAssigned: function() {
+			tools.assigned = {};
+			for (var i=0; i<dwarfs.residents.length; i++) {
+				var tool = dwarfs.residents[i].tool;
+				if (tool != null) {
+					tools.assigned[tool] = (tools.assigned[tool] || 0) + 1;
+				}
+			}
+		},
+
 		getToolBonus: function(key, job) {
 			if (key == null || key == undefined) {
 				return 1.0;

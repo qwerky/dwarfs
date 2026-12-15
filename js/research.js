@@ -1,4 +1,6 @@
 research = {
+		//An idea's action() runs when it's researched, and again for every researched idea when a save is loaded,
+		//so it must be safe to repeat (eg show things, unlock things; never add to a count)
 		ideas: {
 			mining: {
 				key: "mining",
@@ -120,8 +122,13 @@ research = {
 				bonustooltip: "Unlocks farms and farmers",
 				action: function() {
 					$("tr#farming-prof").removeClass("hidden");
-					kingdom.buildings[4].unlocked = true;
-					kingdom.buildings[4].appeared = true;
+					var farm = kingdom.buildings[4];
+					farm.unlocked = true;
+					//Show the farm straight away, rather than waiting until it's nearly affordable
+					if (!farm.appeared) {
+						farm.appeared = true;
+						kingdom.show(farm.name, 4);
+					}
 				}
 			}
 		},

@@ -1,5 +1,8 @@
 constants = {
-		
+
+		//Real time between game ticks, in milliseconds. Timed things (eg smithing) count in milliseconds of game time
+		tickLength: 1000,
+
 		//Base values for food
 		baseForage: 1.5,	//forages gather this much per tick
 		baseFarming: 3.0,	//farmers produce this much per tick

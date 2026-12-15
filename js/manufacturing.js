@@ -5,9 +5,10 @@ manufacturing = {
 			
 		},
 		
-		//How many things are currently being smithed
-		inProgress: 0,
-		
+		//Items being smithed, in the order they were queued.
+		//Each entry is {recipe: recipe key, elapsed: milliseconds of work done so far}
+		queue: [],
+
 		unlock: function(recipe) {
 			if (!recipe.visible) {
 				$("div#smithing-recipes").append('<div data-recipe="' + recipe.key + '" class="recipe no-select">' + recipe.name + '<span class="right">0</span></div>');
@@ -31,6 +32,67 @@ manufacturing = {
 				var count = manufacturing.stock[key];
 				$(this).find("span").text(count);
 			});
+
+			//Grey out the plans when every smith is busy
+			var smiths = dwarfs.jobs.smithing;
+			$("div.recipe").toggleClass("busy", manufacturing.queue.length >= smiths);
+			$("span#numSmiths").text(smiths);
+
+			//Update the progress bars. They shrink from full width to nothing as the item gets made
+			$("div#smithing-queue").children().each(function(i) {
+				var job = manufacturing.queue[i];
+				if (job === undefined) {
+					return;
+				}
+				var recipe = manufacturing.recipes[job.recipe];
+				var remaining = Math.max(0, 1 - job.elapsed / recipe.time);
+				var paused = i >= smiths;
+				$(this).toggleClass("paused", paused);
+				$(this).attr("title", paused ? "Waiting for a free smith" : "");
+				$(this).find("div.smith-progress").css("width", (remaining * 100) + "%");
+			});
+		},
+
+		//Rebuilds the queue's HTML from manufacturing.queue. Call whenever items are added or removed.
+		renderQueue: function() {
+			var queueDiv = $("div#smithing-queue");
+			queueDiv.empty();
+			for (var i=0; i<manufacturing.queue.length; i++) {
+				var recipe = manufacturing.recipes[manufacturing.queue[i].recipe];
+				var item = $("<div class='smith-item'><div class='left'>" + recipe.name + "</div></div>");
+				item.append("<div class='smith-progress'></div>");
+				queueDiv.append(item);
+			}
+			manufacturing.renderPanel();
+		},
+
+		//Advances the smithing queue by one game tick
+		tick: function() {
+			//Each smith works on one item, so only the first [number of smiths] items make progress
+			var working = Math.min(dwarfs.jobs.smithing, manufacturing.queue.length);
+			for (var i=0; i<working; i++) {
+				manufacturing.queue[i].elapsed += constants.tickLength;
+			}
+
+			//Move finished items into stock
+			var finished = false;
+			for (var i=manufacturing.queue.length-1; i>=0; i--) {
+				var job = manufacturing.queue[i];
+				var recipe = manufacturing.recipes[job.recipe];
+				if (job.elapsed >= recipe.time) {
+					manufacturing.queue.splice(i, 1);
+					manufacturing.stock[recipe.key]++;
+					logEvent(recipe.name + " has been made");
+					finished = true;
+				}
+			}
+
+			if (finished) {
+				manufacturing.renderQueue();
+				tools.renderPanel();
+			} else {
+				manufacturing.renderPanel();
+			}
 		},
 		
 		canAfford: function(recipe) {
@@ -51,47 +113,25 @@ manufacturing = {
 				return false;
 			}
 			
-			//Check to see if there is space in the smithing queue
-			var maxQueueLength = dwarfs.jobs.smithing;
-			if (manufacturing.inProgress >= maxQueueLength) {
+			//Only queue as many items as there are smiths to work on them
+			if (manufacturing.queue.length >= dwarfs.jobs.smithing) {
 				return false;
 			}
-			
-			//Disable smithing items if queue is full
-			manufacturing.inProgress++;
-			if (manufacturing.inProgress == maxQueueLength) {
-				$("div.recipe").addClass("busy");
-			}
-			
+
 			for (var prop in recipe.cost) {
 				resources.stuff[prop] -= recipe.cost[prop];
 			}
 			manufacturing.addToQueue(recipe);
+			return true;
 		},
-		
-		//Adds an item to the smithing queue
+
+		//Adds an item to the smithing queue. It progresses in tick() while a smith is free to work on it
 		addToQueue: function(recipe) {
-			
-			//TODO fix bug where you can start a job then reduce the number of smiths
-			
-			var queue = $("div#smithing-queue");
-			var item = $("<div class='smith-item'><div class='left'>" + recipe.name + "</div></div>");
-			var progress = $("<div class='smith-progress'></div>");
-			item.append(progress);
-			queue.append(item);
-			progress.animate({
-					width: "0%",
-				},
-				recipe.time,
-				"linear",
-				function() {
-					manufacturing.inProgress--;
-					$("div.recipe").removeClass("busy");
-					item.remove();
-					manufacturing.stock[recipe.key]++;
-					manufacturing.renderPanel();
-					tools.renderPanel();
-				}).css("overflow", "visible");
+			manufacturing.queue.push({
+				recipe: recipe.key,
+				elapsed: 0
+			});
+			manufacturing.renderQueue();
 		},
 		
 		//Sets the content of the research tooltip
@@ -161,14 +201,9 @@ $(document).ready(function() {
 	});
 	
 	//Enable/Disable recipes when number of smiths changes
+	//(also updates which queued items are paused waiting for a smith)
 	$("tr#smith-prof td button").click(function() {
-		var maxQueueLength = dwarfs.jobs.smithing;
-		if (manufacturing.inProgress >= maxQueueLength) {
-			$("div.recipe").addClass("busy");
-		} else {
-			$("div.recipe").removeClass("busy");
-		}
-		$("span#numSmiths").text(maxQueueLength);
+		manufacturing.renderPanel();
 	});
 	
 	//Show tooltip for building

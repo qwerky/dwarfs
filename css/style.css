@@ -144,7 +144,7 @@ div#smithing-recipes .too-expensive {
 }
 
 div#smithing-recipes .busy {
-	color: #666666; !important
+	color: #666666 !important;
 }
 
 div#smithing-queue .smith-item {
@@ -158,6 +158,13 @@ div#smithing-queue .smith-progress {
 	width: 100%;
 	height: 100%;
 	padding-top: 20px;
+	/* Progress only changes once per tick; this slides the bar smoothly between ticks. Keep in step with constants.tickLength */
+	transition: width 1s linear;
+}
+
+/* Queued item with no free smith to work on it */
+div#smithing-queue .smith-item.paused {
+	opacity: 0.5;
 }
 
 .list-select {

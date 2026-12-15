@@ -34,6 +34,35 @@ dwarfs = {
 			farming: 0
 		},
 		
+		//Recounts how many dwarfs are in each job from the residents
+		recountJobs: function() {
+			for (var job in dwarfs.jobs) {
+				dwarfs.jobs[job] = 0;
+			}
+			for (var i=0; i<dwarfs.residents.length; i++) {
+				var job = dwarfs.residents[i].job;
+				if (job != null) {
+					dwarfs.jobs[job]++;
+				}
+			}
+		},
+
+		//Works out how many dwarfs each job has room for from the buildings owned.
+		//Jobs with no limit (-1) are left alone.
+		calculateWorkspace: function() {
+			for (var job in dwarfs.workspace) {
+				if (dwarfs.workspace[job] != -1) {
+					dwarfs.workspace[job] = 0;
+				}
+			}
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				var b = kingdom.buildings[i];
+				if (b.jobSpace) {
+					dwarfs.workspace[b.jobSpace] += b.owned;
+				}
+			}
+		},
+
 		getIdle: function() {
 			var idle = dwarfs.citizens;
 			for (var prop in dwarfs.jobs) {
