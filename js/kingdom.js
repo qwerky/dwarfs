@@ -109,7 +109,7 @@ kingdom = {
 				bonustooltip: "Unlocks research",
 				jobSpace: "tinkering",
 				unlocks: function() {
-					$("tr#tinker-prof").removeClass("hidden");
+					$("#tinker-prof").removeClass("hidden");
 					$("td#resource-research").parent("tr").removeClass("hidden");
 					$("a.tab-header[data-tab='research-panel']").removeClass("hidden");
 					research.unlock(research.ideas.mining);
@@ -129,7 +129,7 @@ kingdom = {
 				bonustooltip: "Allows smelting, diggers produce coal",
 				jobSpace: "smelting",
 				unlocks: function() {
-					$("tr#smelter-prof").removeClass("hidden");
+					$("#smelter-prof").removeClass("hidden");
 					$("td#resource-coal").parent("tr").removeClass("hidden");
 					$("td#resource-copper").parent("tr").removeClass("hidden");
 				}
@@ -148,7 +148,7 @@ kingdom = {
 				bonustooltip: "Unlocks smithing profession",
 				jobSpace: "smithing",
 				unlocks: function() {
-					$("tr#smith-prof").removeClass("hidden");
+					$("#smith-prof").removeClass("hidden");
 					$("a.tab-header[data-tab='smithing-panel']").removeClass("hidden");
 				}
 			},{
@@ -272,10 +272,11 @@ $(document).ready(function() {
 		tooltip.addClass("hidden");
 	});
 	
-	//Handle tab clicks
-	$("a.tab-header").on("click", function() {
+	//Handle tab clicks: swap the panel the tab is in for the one it names
+	$("a.tab-header").on("click", function(e) {
+		e.preventDefault();
 		var tab = $(this).data("tab");
-		$(this).parent().addClass("hidden");
+		$(this).closest("div.panel").addClass("hidden");
 		$("div#" + tab).removeClass("hidden");
 	});
 });

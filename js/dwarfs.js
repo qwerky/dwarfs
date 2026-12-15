@@ -120,40 +120,116 @@ dwarfs = {
 			}
 		},
 		
+		//Why another dwarf can't be put in this job right now, or null if one can
+		whyCantAssign: function(job) {
+			var max = dwarfs.workspace[job];
+			if (max != -1 && dwarfs.jobs[job] >= max) {
+				var building = dwarfs.buildingFor(job);
+				var name = building ? building.name : "building";
+				return max == 0 ? "No room: build a " + name : "No room: build another " + name;
+			}
+			if (dwarfs.getIdle() == 0) {
+				return "No idle dwarfs";
+			}
+			return null;
+		},
+
+		//The building that makes room for a job, if there is one
+		buildingFor: function(job) {
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				if (kingdom.buildings[i].jobSpace == job) {
+					return kingdom.buildings[i];
+				}
+			}
+			return null;
+		},
+
 		renderPanel: function() {
 			var idle = dwarfs.getIdle();
-			$("span#free-dwarfs").text(idle);
-			
+
+			//Header
+			$("span#citizens").text(dwarfs.citizens);
 			$("span#capacity").text(dwarfs.capacity);
-			
-			for (var prop in dwarfs.jobs) {
-				var count = dwarfs.jobs[prop];
-				var countTd = $("tr[data-job='" + prop + "']").find("td.count");
-				countTd.text(count);
-			}
+			$("span#free-dwarfs").text(idle);
+			$("span#idle-note").toggleClass("has-idle", idle > 0);
 
-			$("button.plus").each(function() {
-				var btn = $(this);
-				var job = btn.parents("tr").data("job");
-				var curr = dwarfs.jobs[job];
+			dwarfs.renderPopulationBar(idle);
+
+			//Job rows: count (out of the limit, for jobs that have one) and which buttons work
+			$("div#job-list div.job").each(function() {
+				var job = $(this).data("job");
+				var count = dwarfs.jobs[job];
 				var max = dwarfs.workspace[job];
-				var spaceForWorker = max == -1 ? true : curr < max;
-				if (idle == 0 || !spaceForWorker) {
-					btn.attr("disabled", true);
-				} else {
-					btn.removeAttr("disabled");
-				}
+				$(this).find("span.count").text(max == -1 ? count : count + "/" + max);
+				$(this).find("button.plus").prop("disabled", dwarfs.whyCantAssign(job) !== null);
+				$(this).find("button.minus").prop("disabled", count == 0);
 			});
-			
-			$("button.minus").each(function() {
-				var job = $(this).parents("tr").data("job");
-				if (dwarfs.jobs[job] == 0) {
-					$(this).attr("disabled", true);
-				} else {
-					$(this).removeAttr("disabled");
-				}
-			});
+		},
 
+		//The bar under the header: a block per job sized by how many dwarfs do it, then idle dwarfs, then room for more.
+		//Blocks are divided into one segment per dwarf while the kingdom is small enough for that to be readable
+		renderPopulationBar: function(idle) {
+			var bar = $("div#population-bar");
+			bar.empty();
+			var perDwarf = dwarfs.capacity <= 40;
+
+			var addBlock = function(cls, n) {
+				if (n <= 0) {
+					return;
+				}
+				var block = $("<span class='pop-block " + cls + "'></span>");
+				block.css("flex-grow", n);
+				if (perDwarf) {
+					block[0].style.setProperty("--segments", n);	//jQuery 2's css() can't set custom properties
+				}
+				bar.append(block);
+			};
+
+			for (var job in dwarfs.jobs) {
+				addBlock("job-" + job, dwarfs.jobs[job]);
+			}
+			addBlock("idle", idle);
+			addBlock("room", dwarfs.capacity - dwarfs.citizens);
+		},
+
+		//Shows the tooltip for a job row: what the job does, and why no more dwarfs can be added if that's the case
+		showJobTooltip: function(row) {
+			var job = row.data("job");
+			var html = "<span>" + row.data("description") + "</span>";
+			var reason = dwarfs.whyCantAssign(job);
+			if (reason !== null) {
+				html += "<br/><span class='tooltip-warning smaller'>" + reason + "</span>";
+			}
+			html += "<hr/><span class='dark-grey smaller'>Shift-click + or &minus; to move as many as you can</span>";
+			dwarfs.showTooltipBelow(row, html);
+		},
+
+		showTooltipBelow: function(element, html) {
+			var tooltip = $("div#job-tooltip");
+			tooltip.html(html);
+			tooltip.removeClass("hidden");
+			var offset = element.offset();
+			tooltip.offset({top: offset.top + element.outerHeight() + 4, left: offset.left});
+		},
+
+		//Tooltip text for the population bar: how many dwarfs do what
+		populationSummary: function() {
+			var lines = [];
+			$("div#job-list div.job").not(".hidden").each(function() {
+				var job = $(this).data("job");
+				if (dwarfs.jobs[job] > 0) {
+					lines.push($(this).find("span.card-name").text() + ": " + dwarfs.jobs[job]);
+				}
+			});
+			var idle = dwarfs.getIdle();
+			if (idle > 0) {
+				lines.push("Idle: " + idle);
+			}
+			var room = dwarfs.capacity - dwarfs.citizens;
+			if (room > 0) {
+				lines.push("Room for " + room + " more");
+			}
+			return lines.join("<br/>");
 		}
 };
 
@@ -180,7 +256,62 @@ names = {
 	        "Dingle",
 	        "Biffa",
 	        "Dirg",
-	        "Frump"
+	        "Frump",
+	        "Grumbo",
+	        "Tharg",
+	        "Bodkin",
+	        "Nubbin",
+	        "Murk",
+	        "Gristle",
+	        "Wumble",
+	        "Clod",
+	        "Dunk",
+	        "Pudge",
+	        "Burl",
+	        "Gubbins",
+	        "Lumpy",
+	        "Snagg",
+	        "Thudd",
+	        "Mungo",
+	        "Krum",
+	        "Grizzle",
+	        "Bramm",
+	        "Dobbin",
+	        "Hork",
+	        "Plunk",
+	        "Rumbo",
+	        "Stubb",
+	        "Wodge",
+	        "Nobble",
+	        "Scrag",
+	        "Brunt",
+	        "Oggy",
+	        "Chuff",
+	        "Morg",
+	        "Brisket",
+	        "Gertie",
+	        "Mabbs",
+	        "Bertha",
+	        "Hulda",
+	        "Nell",
+	        "Brenna",
+	        "Dagny",
+	        "Grimhilde",
+	        "Helga",
+	        "Hildy",
+	        "Gudrun",
+	        "Mildred",
+	        "Ethelburga",
+	        "Brunella",
+	        "Gretta",
+	        "Dorka",
+	        "Ottilie",
+	        "Wilhelmina",
+	        "Rosabund",
+	        "Gunnhild",
+	        "Marjory",
+	        "Tilda",
+	        "Frideswide"
 	],
 	
 	second: [
@@ -193,7 +324,43 @@ names = {
 	         "Thunderpants",
 	         "Aleswigger",
 	         "Tuffnutt",
-	         "Hillman"
+	         "Hillman",
+	         "Stonebelly",
+	         "Rockgrubber",
+	         "Picklebeard",
+	         "Anvilhead",
+	         "Mudfoot",
+	         "Gravelguts",
+	         "Beerbottom",
+	         "Coalnose",
+	         "Deepdelver",
+	         "Boulderbum",
+	         "Hammerhand",
+	         "Grimcheeks",
+	         "Copperkettle",
+	         "Slagheap",
+	         "Bellowsbreath",
+	         "Oretooth",
+	         "Fungusfoot",
+	         "Grumblegut",
+	         "Pebblepocket",
+	         "Mossbeard",
+	         "Flintknuckle",
+	         "Cragjaw",
+	         "Dustbeard",
+	         "Knucklebones",
+	         "Puddingfist",
+	         "Lampwick",
+	         "Gemhoarder",
+	         "Tankardson",
+	         "Barrelchest",
+	         "Soupbeard",
+	         "The Unwashed",
+	         "The Loud",
+	         "The Lesser",
+	         "The Mostly Sober",
+	         "Two-Ales",
+	         "Half-Beard"
 	],
 	
 	generate: function() {
@@ -206,18 +373,43 @@ names = {
 
 $(document).ready(function() {
 	
-	$("button.plus").click(function() {
-		var parent = $(this).parents("tr");
-		var job = parent.data("job");
-		dwarfs.assignJob(job);
+	//+ puts an idle dwarf in the job; shift-click puts in as many as can go
+	$("div#job-list button.plus").click(function(e) {
+		var job = $(this).closest("div.job").data("job");
+		do {
+			if (dwarfs.whyCantAssign(job) !== null) {
+				break;
+			}
+			dwarfs.assignJob(job);
+		} while (e.shiftKey);
 		dwarfs.renderPanel();
+		dwarfs.showJobTooltip($(this).closest("div.job"));
 	});
-	
-	$("button.minus").click(function() {
-		var parent = $(this).parents("tr");
-		var job = parent.data("job");
-		dwarfs.unassignJob(job);
+
+	//- takes a dwarf out of the job; shift-click takes them all out
+	$("div#job-list button.minus").click(function(e) {
+		var job = $(this).closest("div.job").data("job");
+		do {
+			if (dwarfs.jobs[job] == 0) {
+				break;
+			}
+			dwarfs.unassignJob(job);
+		} while (e.shiftKey);
 		dwarfs.renderPanel();
+		dwarfs.showJobTooltip($(this).closest("div.job"));
+	});
+
+	//Tooltips: what a job does (and why + isn't working), and the population breakdown
+	$("div#job-list div.job").on("mouseenter", function() {
+		dwarfs.showJobTooltip($(this));
+	}).on("mouseleave", function() {
+		$("div#job-tooltip").addClass("hidden");
+	});
+
+	$("div#population-bar").on("mouseenter", function() {
+		dwarfs.showTooltipBelow($(this), dwarfs.populationSummary());
+	}).on("mouseleave", function() {
+		$("div#job-tooltip").addClass("hidden");
 	});
 	
 	if (cheatmode) {

@@ -121,7 +121,7 @@ research = {
 				description: "Farming produces more food that foraging",
 				bonustooltip: "Unlocks farms and farmers",
 				action: function() {
-					$("tr#farming-prof").removeClass("hidden");
+					$("#farming-prof").removeClass("hidden");
 					var farm = kingdom.buildings[4];
 					farm.unlocked = true;
 					//Show the farm straight away, rather than waiting until it's nearly affordable

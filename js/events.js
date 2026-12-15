@@ -1,6 +1,7 @@
 $(document).ready(function() {
 	
-	$("a#clear-events").click(function() {
+	$("a#clear-events").click(function(e) {
+		e.preventDefault();
 		$("ul#event-list").empty();
 	});
 	

@@ -1,3 +1,124 @@
+/* ==========================================================================
+   Theme
+   All colours live here; the rest of the file only uses these variables.
+   To add another colour scheme, override the variables in a block like
+       :root[data-theme="name"] { --bg: ...; }
+   and set <html data-theme="name">.
+   ========================================================================== */
+
+:root {
+	/* Tells the browser to draw its own parts (scrollbars, form controls) dark */
+	color-scheme: dark;
+
+	/* Stone */
+	--bg: #16130f;               /* page */
+	--panel-bg: #211c16;         /* panels */
+	--inset-bg: #2a241c;         /* lists and boxes inside panels */
+	--stone-edge: #4a4034;       /* subtle borders and rules */
+
+	/* Parchment text */
+	--text: #e6dcc4;
+	--text-bright: #f3e9cf;
+	--muted: #9a8f78;            /* secondary text */
+	--good: #a9c47f;             /* positive values, eg assigned tools */
+
+	/* Brass */
+	--brass: #b08d4a;
+	--brass-light: #d6b46a;      /* headings, links */
+	--brass-dark: #6b5329;
+	--panel-border: #6a5634;     /* tarnished brass; the ridge style draws its own light and dark edges from this */
+
+	/* Controls */
+	--button-bg: #3a3127;
+	--button-bg-hover: #4a3f31;
+	--button-text: var(--text);
+
+	/* Buildings and research */
+	--affordable-bg: #2d3a20;
+	--affordable-border: #61793f;
+	--too-expensive-bg: #2a2530;
+	--too-expensive-border: #4c4356;
+
+	/* Smithing */
+	--progress: #8c4f24;         /* copper; progress bars fade from this... */
+	--progress-glow: #d9832f;    /* ...to a hot glow at the leading edge */
+	--stripe-a: #4a443c;         /* stripes on a paused progress bar */
+	--stripe-b: #35302a;
+	--warning: #e08a5f;          /* something you're short of */
+	--selected-bg: #4a3c24;      /* selected list item */
+
+	/* Jobs: each job's colour, used for its card edge and its part of the population bar */
+	--job-foraging: #9a5a6a;     /* berries */
+	--job-digging: #8a7f70;      /* stone */
+	--job-tinkering: #5a7a96;    /* blue steel */
+	--job-smelting: #c06a30;     /* furnace */
+	--job-smithing: #b0904a;     /* brass */
+	--job-farming: #6f9050;      /* moss */
+
+	/* Panel tabs */
+	--tab-strip-bg: #181510;     /* the bar the tabs sit in */
+	--tab-bg: #262019;           /* inactive tab */
+	--tab-bg-hover: #322a21;
+	--tab-border: var(--stone-edge);
+
+	/* Tooltips */
+	--tooltip-bg: #2e271f;
+	--tooltip-border: var(--brass-dark);
+}
+
+
+/* ==========================================================================
+   Page
+   ========================================================================== */
+
+body {
+	background: var(--bg);
+	color: var(--text);
+	scrollbar-color: var(--brass-dark) var(--panel-bg);
+}
+
+h2 {
+	color: var(--brass-light);
+}
+
+a {
+	color: var(--brass-light);
+}
+
+a:visited {
+	color: var(--brass-light);
+}
+
+a:hover {
+	color: var(--text-bright);
+}
+
+hr {
+	border: none;
+	border-top: solid var(--stone-edge) 1px;
+}
+
+button {
+	background: var(--button-bg);
+	color: var(--button-text);
+	border: solid var(--brass-dark) 1px;
+	border-radius: 3px;
+}
+
+button:hover:enabled {
+	background: var(--button-bg-hover);
+	border-color: var(--brass);
+}
+
+button:disabled {
+	color: var(--muted);
+	border-color: var(--stone-edge);
+}
+
+
+/* ==========================================================================
+   Layout
+   ========================================================================== */
 
 div#header {
 	height: 20px;
@@ -10,6 +131,7 @@ div#footer {
 div.panel {
 	height: 300px;
 	overflow: auto;
+	background: var(--panel-bg);
 }
 
 
@@ -46,7 +168,7 @@ div.panel {
 
 
 .big-border {
-	border: ridge #A9BCF5 10px;
+	border: ridge var(--panel-border) 10px;
 }
 
 .no-bullets {
@@ -54,24 +176,69 @@ div.panel {
 }
 
 .dark-grey {
-	color: #888888;
+	color: var(--muted);
 }
 
 .dark-green {
-	color: #0B6121;
+	color: var(--good);
 }
 
 .brown-tinge {
-	background: #FFFDF3;
+	background: var(--inset-bg);
 }
 
 .smaller {
 	font-size: 80%;
 }
 
-table.more-space td {
-	padding-left: 10px;
-	padding-right: 10px;
+/* Resources: two sets of name / amount / rate columns. Resources fill the left set for now; the right set is
+   for future resources. Fixed widths keep the columns steady as numbers change */
+#resource-panel h2 {
+	margin-bottom: 6px;
+	padding-bottom: 4px;
+	border-bottom: solid var(--stone-edge) 1px;
+}
+
+table.resource-table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+table.resource-table col.name   { width: 20%; }
+table.resource-table col.amount { width: 15%; }
+table.resource-table col.rate   { width: 15%; }
+
+table.resource-table td {
+	padding: 4px 6px;
+	border-bottom: solid var(--stone-edge) 1px;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+/* Space between the left and right sets */
+table.resource-table td:nth-child(4) {
+	padding-left: 18px;
+}
+
+/* Amount and rate columns (2nd and 3rd of each set) */
+table.resource-table td:nth-child(3n+2),
+table.resource-table td:nth-child(3n) {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+table.resource-table td.rate {
+	color: var(--muted);
+	font-size: 0.9em;
+}
+
+table.resource-table td.rate.rising {
+	color: var(--good);
+}
+
+table.resource-table td.rate.falling {
+	color: var(--warning);
 }
 
 .pad-sides{
@@ -93,17 +260,47 @@ div.research {
 	cursor: default;
 }
 
-div.recipe {
-	padding-left: 5px;
-	padding-right: 5px;
+/* Tab strip across the top of a panel. The current panel is the active tab; the others are links (a.tab-header) to swap to them.
+   It cancels the panel's padding to reach its edges, and sticks to the top when the panel scrolls. */
+div.tabs {
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	margin: -10px -10px 10px -10px;
+	padding: 6px 8px 0 8px;
+	background: var(--tab-strip-bg);
+	border-bottom: solid var(--tab-border) 1px;
+	position: sticky;
+	top: -10px;
+	z-index: 1;
+}
+
+/* No display property here, so .hidden still hides tabs that aren't unlocked yet */
+div.tabs .tab {
+	padding: 5px 14px;
+	margin-bottom: -1px;	/* overlap the strip's bottom line */
+	border: solid var(--tab-border) 1px;
+	border-radius: 6px 6px 0 0;
+	background: var(--tab-bg);
+	color: var(--muted);
+	font-size: 1.1em;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+div.tabs .tab:hover {
+	background: var(--tab-bg-hover);
+	color: var(--text-bright);
+}
+
+/* The current panel's tab joins onto the panel below it */
+div.tabs .tab.active {
+	background: var(--panel-bg);
+	border-bottom-color: var(--panel-bg);
+	color: var(--brass-light);
+	font-weight: bold;
 	cursor: default;
 }
-
-a.tab-header {
-	padding-left: 10px;
-	padding-right: 10px;
-}
-
 .no-select {
 	-webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -113,58 +310,226 @@ a.tab-header {
     user-select: none;
 }
 
-div#building-tooltip, div#research-tooltip, div#manufacturing-tooltip{
+div#building-tooltip, div#research-tooltip, div#manufacturing-tooltip, div#job-tooltip {
 	width: 200px;
 	height: auto;
-	border: solid #dddddd 2px;
-	background: #eeeeee;
+	border: solid var(--tooltip-border) 2px;
+	background: var(--tooltip-bg);
 	position: absolute;
 	padding: 3px;
+	z-index: 2;	/* above the sticky tab strips */
+}
+
+.tooltip-warning {
+	color: var(--warning);
 }
 
 div.too-expensive {
-	border: outset #D8CEF6 5px;
-	background: #E6E0F8;
+	border: outset var(--too-expensive-border) 5px;
+	background: var(--too-expensive-bg);
+	color: var(--muted);
 }
 
 div.affordable {
-	border: outset #BCF5A9 5px;
-	background: #D8F6CE;
+	border: outset var(--affordable-border) 5px;
+	background: var(--affordable-bg);
+	color: var(--text-bright);
 }
 
 
-div#smithing-recipes .affordable {
-	border: solid #000000 1px;
-	color: #000000;
+/* ==========================================================================
+   Smithing panel: plans on the left, queue on the right
+   ========================================================================== */
+
+div.smithing-columns {
+	display: flex;
+	gap: 10px;
 }
 
-div#smithing-recipes .too-expensive {
-	border: none;
-	color: #666666;
+div.smithing-box {
+	flex: 1;
+	height: 225px;
+	overflow: auto;
+	padding: 6px 8px;
+	background: var(--inset-bg);
+	border: solid var(--stone-edge) 1px;
+	border-radius: 3px;
 }
 
-div#smithing-recipes .busy {
-	color: #666666 !important;
+/* Small heading at the top of a box, with a note on the right */
+div.section-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	margin-bottom: 6px;
+	padding-bottom: 4px;
+	border-bottom: solid var(--stone-edge) 1px;
+	color: var(--brass-light);
+	font-size: 0.85em;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
 }
 
-div#smithing-queue .smith-item {
-	border: solid #37A5AB 1px;
-	float: left;
-	width: 100%;
+div.section-head > span + span {
+	color: var(--muted);
+	font-weight: normal;
+	text-transform: none;
+	letter-spacing: normal;
 }
 
-div#smithing-queue .smith-progress {
-	background: #79F7FD;
-	width: 100%;
+/* Cards: the plans on the smithing panel and the spare tools on the tools panel share this look.
+   The ids keep these above the general .affordable/.too-expensive styles used for buildings */
+div#smithing-recipes div.card,
+div#tools-spare div.card,
+div#job-list div.card {
+	margin-bottom: 6px;
+	padding: 5px 8px;
+	background: var(--panel-bg);
+	border: solid var(--stone-edge) 1px;
+	border-left: solid var(--stone-edge) 3px;	/* same width in every state, so nothing shifts */
+	border-radius: 3px;
+	color: var(--text);
+	cursor: default;
+}
+
+div.card-top {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+
+span.card-name {
+	color: var(--text-bright);
+}
+
+span.card-count {
+	padding: 0 6px;
+	border-radius: 8px;
+	background: var(--inset-bg);
+	color: var(--muted);
+	font-size: 0.85em;
+}
+
+div.card-details {
+	margin-top: 2px;
+	color: var(--muted);
+	font-size: 0.8em;
+}
+
+/* Plans you can make: brass edge, light up on hover */
+div#smithing-recipes div.card.affordable {
+	border-left-color: var(--brass);
+	cursor: pointer;
+}
+
+div#smithing-recipes div.card.affordable:hover {
+	background: var(--tab-bg-hover);
+	border-color: var(--brass);
+}
+
+/* Can't be made right now: sink the card into the box and dim the name, but keep the cost line readable,
+   since it shows what you're short of */
+div#smithing-recipes div.card.too-expensive,
+div#smithing-recipes div.card.busy {
+	background: var(--inset-bg);
+	border-left-color: var(--stone-edge);
+	cursor: default;
+}
+
+div#smithing-recipes div.card.too-expensive span.card-name,
+div#smithing-recipes div.card.busy span.card-name {
+	color: var(--muted);
+}
+
+div#smithing-recipes div.card.busy:hover {
+	background: var(--inset-bg);
+	border-color: var(--stone-edge);
+}
+
+/* A cost you don't have enough of yet */
+span.plan-cost.short {
+	color: var(--warning);
+}
+
+/* Spare tools: all can be picked, so they look like affordable plans; the picked one stays lit */
+div#tools-spare div.card {
+	border-left-color: var(--brass);
+	cursor: pointer;
+}
+
+div#tools-spare div.card:hover {
+	background: var(--tab-bg-hover);
+	border-color: var(--brass);
+}
+
+div#tools-spare div.card.list-selected {
+	background: var(--selected-bg);
+	border-color: var(--brass-light);
+}
+
+/* Message in place of an empty list */
+div.list-empty {
+	color: var(--muted);
+	font-size: 0.9em;
+}
+
+/* Queue rows: an item being made, waiting, or an idle smith */
+div#smithing-queue div.smith-item {
+	margin-bottom: 6px;
+	padding: 5px 8px;
+	background: var(--panel-bg);
+	border: solid var(--stone-edge) 1px;
+	border-radius: 3px;
+}
+
+div.smith-top {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+
+span.smith-time {
+	color: var(--muted);
+	font-size: 0.85em;
+}
+
+div.smith-bar {
+	height: 8px;
+	margin-top: 4px;
+	background: var(--bg);
+	border: solid var(--stone-edge) 1px;
+	border-radius: 4px;
+	overflow: hidden;
+}
+
+div.smith-progress {
+	width: 0;
 	height: 100%;
-	padding-top: 20px;
+	background: linear-gradient(to right, var(--progress), var(--progress-glow));
 	/* Progress only changes once per tick; this slides the bar smoothly between ticks. Keep in step with constants.tickLength */
 	transition: width 1s linear;
 }
 
 /* Queued item with no free smith to work on it */
-div#smithing-queue .smith-item.paused {
-	opacity: 0.5;
+div#smithing-queue div.smith-item.paused {
+	opacity: 0.7;
+}
+
+div#smithing-queue div.smith-item.paused div.smith-progress {
+	background: repeating-linear-gradient(45deg, var(--stripe-a) 0 6px, var(--stripe-b) 6px 12px);
+}
+
+div#smithing-queue div.smith-item.idle {
+	background: none;
+	border-style: dashed;
+	color: var(--muted);
+	font-style: italic;
+}
+
+div.smith-none {
+	color: var(--muted);
+	font-size: 0.9em;
 }
 
 .list-select {
@@ -173,9 +538,101 @@ div#smithing-queue .smith-item.paused {
 
 .list-parent {
 	overflow: auto;
-	border: outset #444444 2px;
+	border: outset var(--stone-edge) 2px;
 }
 
 .list-selected {
-	background: #CEE3F6;
+	background: var(--selected-bg);
+}
+
+
+/* ==========================================================================
+   Dwarfs panel: header, population bar and job cards
+   ========================================================================== */
+
+/* Idle dwarfs are wasted dwarfs, so make them stand out */
+span#idle-note.has-idle {
+	color: var(--warning);
+	font-weight: bold;
+}
+
+/* One block per job, sized by the number of dwarfs doing it; then idle dwarfs; then room for more.
+   --segments (set by dwarfs.renderPopulationBar) divides a block into one segment per dwarf */
+div#population-bar {
+	display: flex;
+	gap: 2px;
+	height: 10px;
+	margin-bottom: 8px;
+}
+
+span.pop-block {
+	flex-basis: 0;
+	border-radius: 2px;
+	--segments: 1;
+	background-image: linear-gradient(to right, transparent calc(100% - 1px), var(--panel-bg) 0);
+	background-size: calc(100% / var(--segments)) 100%;
+}
+
+span.pop-block.job-foraging  { background-color: var(--job-foraging); }
+span.pop-block.job-digging   { background-color: var(--job-digging); }
+span.pop-block.job-tinkering { background-color: var(--job-tinkering); }
+span.pop-block.job-smelting  { background-color: var(--job-smelting); }
+span.pop-block.job-smithing  { background-color: var(--job-smithing); }
+span.pop-block.job-farming   { background-color: var(--job-farming); }
+
+span.pop-block.idle {
+	border: solid var(--warning) 1px;
+	background-image: none;
+}
+
+span.pop-block.room {
+	border: dashed var(--stone-edge) 1px;
+	background-image: none;
+}
+
+/* Job cards: name on the left, stepper on the right, edged in the job's colour */
+div#job-list div.job {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 3px 4px 3px 8px;
+	margin-bottom: 4px;
+}
+
+div#job-list div.job.hidden {
+	display: none;
+}
+
+div#job-list div.job[data-job="foraging"]  { border-left-color: var(--job-foraging); }
+div#job-list div.job[data-job="digging"]   { border-left-color: var(--job-digging); }
+div#job-list div.job[data-job="tinkering"] { border-left-color: var(--job-tinkering); }
+div#job-list div.job[data-job="smelting"]  { border-left-color: var(--job-smelting); }
+div#job-list div.job[data-job="smithing"]  { border-left-color: var(--job-smithing); }
+div#job-list div.job[data-job="farming"]   { border-left-color: var(--job-farming); }
+
+/* - count + joined into one control */
+span.stepper {
+	display: inline-flex;
+	align-items: stretch;
+	border: solid var(--brass-dark) 1px;
+	border-radius: 3px;
+	overflow: hidden;
+}
+
+span.stepper button {
+	width: 26px;
+	padding: 1px 0;
+	border: none;
+	border-radius: 0;
+	font-weight: bold;
+}
+
+span.stepper span.count {
+	min-width: 38px;
+	padding: 1px 6px;
+	text-align: center;
+	background: var(--inset-bg);
+	border-left: solid var(--brass-dark) 1px;
+	border-right: solid var(--brass-dark) 1px;
+	font-variant-numeric: tabular-nums;
 }

@@ -5,11 +5,12 @@ $(document).ready(function() {
 	if (!load()) {
 		var d = dwarfs.addCitizen();
 		d.job = "foraging";
+		renderPanels();
 	}
 	setInterval(tick, constants.tickLength);
 	
-	//Handle list select click
-	$("div.list-holder").on("click", "div", function() {
+	//Handle list select click. Only whole items (div.list-select), not the divs inside them
+	$("div.list-holder").on("click", "div.list-select", function() {
 		$(this).parent().children().each(function () {
 			$(this).removeClass("list-selected");
 		});

@@ -27,55 +27,50 @@
 			
 			
 				<div id="dwarfs-panel" class="half-column big-border panel">
-					<h2 class="left">Dwarfs</h2>
-					<a class="right tab-header hidden" data-tab="tools-panel" href="#">Tools</a>
-					<div class="clear"></div>
-					Idle: <span id="free-dwarfs">0</span> <span title="Max capacity" class="dark-grey">(<span id="capacity">1</span>)</span>
-					<table>
-						<tr data-job="foraging">
-							<td>Foraging</td>
-							<td><button class="minus">-</button></td>
-							<td class="count">1</td>
-							<td><button disabled="disabled" class="plus">+</button></td>
-						</tr>
-						<tr data-job="digging" id="digging-prof" class="hidden">
-							<td>Digging</td>
-							<td><button disabled="disabled" class="minus">-</button></td>
-							<td class="count">0</td>
-							<td><button class="plus">+</button></td>
-						</tr>
-						<tr data-job="tinkering" id="tinker-prof" class="hidden">
-							<td>Tinkering</td>
-							<td><button disabled="disabled" class="minus">-</button></td>
-							<td class="count">0</td>
-							<td><button class="plus">+</button></td>
-						</tr>
-						<tr data-job="smelting" id="smelter-prof" class="hidden">
-							<td>Smelting</td>
-							<td><button disabled="disabled" class="minus">-</button></td>
-							<td class="count">0</td>
-							<td><button class="plus">+</button></td>
-						</tr>
-						<tr data-job="smithing" id="smith-prof" class="hidden">
-							<td>Smithing</td>
-							<td><button disabled="disabled" class="minus">-</button></td>
-							<td class="count">0</td>
-							<td><button class="plus">+</button></td>
-						</tr>
-						<tr data-job="farming" id="farming-prof" class="hidden">
-							<td>Farming</td>
-							<td><button disabled="disabled" class="minus">-</button></td>
-							<td class="count">0</td>
-							<td><button class="plus">+</button></td>
-						</tr>
-					</table>
+					<div class="tabs">
+						<span class="tab active">Dwarfs</span>
+						<a class="tab tab-header hidden" data-tab="tools-panel" href="#">Tools</a>
+					</div>
+					<div class="section-head">
+						<span title="Dwarfs in your kingdom, out of the most it has room for">Dwarfs <span id="citizens">1</span>/<span id="capacity">1</span></span>
+						<span id="idle-note">Idle <span id="free-dwarfs">0</span></span>
+					</div>
+					<div id="population-bar"></div>
+					<div id="job-list">
+						<div data-job="foraging" class="job card" data-description="Gathers berries and nuts from the wild">
+							<span class="card-name">Foraging</span>
+							<span class="stepper"><button class="minus">&minus;</button><span class="count">0</span><button class="plus">+</button></span>
+						</div>
+						<div data-job="digging" id="digging-prof" class="job card hidden" data-description="Expanding your mountain home and extracting resources">
+							<span class="card-name">Digging</span>
+							<span class="stepper"><button class="minus">&minus;</button><span class="count">0</span><button class="plus">+</button></span>
+						</div>
+						<div data-job="tinkering" id="tinker-prof" class="job card hidden" data-description="Generates research">
+							<span class="card-name">Tinkering</span>
+							<span class="stepper"><button class="minus">&minus;</button><span class="count">0</span><button class="plus">+</button></span>
+						</div>
+						<div data-job="smelting" id="smelter-prof" class="job card hidden" data-description="Turns ore into metal">
+							<span class="card-name">Smelting</span>
+							<span class="stepper"><button class="minus">&minus;</button><span class="count">0</span><button class="plus">+</button></span>
+						</div>
+						<div data-job="smithing" id="smith-prof" class="job card hidden" data-description="Crafts tools in the Smithy">
+							<span class="card-name">Smithing</span>
+							<span class="stepper"><button class="minus">&minus;</button><span class="count">0</span><button class="plus">+</button></span>
+						</div>
+						<div data-job="farming" id="farming-prof" class="job card hidden" data-description="Farming mushrooms underground">
+							<span class="card-name">Farming</span>
+							<span class="stepper"><button class="minus">&minus;</button><span class="count">0</span><button class="plus">+</button></span>
+						</div>
+					</div>
+					<div id="job-tooltip" class="hidden"></div>
 					<button class="hidden" id="influx">Population influx</button>
 				</div>
 				
 				<div id="tools-panel" class="half-column big-border panel hidden">
-					<h2 class="left">Tools</h2>
-					<a class="right tab-header" data-tab="dwarfs-panel" href="#">Dwarfs</a>
-					<div class="clear"></div>
+					<div class="tabs">
+						<a class="tab tab-header" data-tab="dwarfs-panel" href="#">Dwarfs</a>
+						<span class="tab active">Tools</span>
+					</div>
 					<div class="half-column brown-tinge height-200 list-parent">
 						<div id="tools-inuse" class="list-holder"></div>
 					</div>
@@ -88,16 +83,18 @@
 						<button id="tool-unassign" title="Unassign tool">&gt;</button>
 					</div>
 					<div class="half-column brown-tinge height-200 list-parent">
+						<div class="section-head"><span>Spare tools</span></div>
 						<div id="tools-spare" class="list-holder"></div>
 					</div>
 				</div>
 				
 				
 				<div id="kingdom-panel" class="half-column big-border panel hidden">
-					<h2 class="left">Kingdom</h2>
-					<a class="right tab-header hidden" data-tab="research-panel" href="#">Research</a>
-					<a class="right tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
-					<div class="clear"></div>
+					<div class="tabs">
+						<span class="tab active">Kingdom</span>
+						<a class="tab tab-header hidden" data-tab="research-panel" href="#">Research</a>
+						<a class="tab tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
+					</div>
 					<table class="left">
 						<tr title="The space in your mountain kingdom that is taken up by the stuff you've build">
 							<td>Size Used</td>
@@ -113,27 +110,30 @@
 				</div>
 				
 				<div id="research-panel" class="half-column big-border panel hidden">
-					<h2 class="left">Research</h2>
-					<a class="right tab-header" data-tab="kingdom-panel" href="#">Kingdom</a>
-					<a class="right tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
-					<div class="clear"></div>
+					<div class="tabs">
+						<a class="tab tab-header" data-tab="kingdom-panel" href="#">Kingdom</a>
+						<span class="tab active">Research</span>
+						<a class="tab tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
+					</div>
 					<div id="research-items" class="left"></div>
 					<div id="research-tooltip" class="hidden"></div>
 				</div>
 				
 				<div id="smithing-panel" class="half-column big-border panel hidden">
-					<h2 class="left">Smithing</h2>
-					<a class="right tab-header" data-tab="kingdom-panel" href="#">Kingdom</a>
-					<a class="right tab-header" data-tab="research-panel" href="#">Research</a>
-					<div class="clear"></div>
-					<div class="half-column brown-tinge height-200">
-						<span>Plans</span>
-						<div id="smithing-recipes"></div>
+					<div class="tabs">
+						<a class="tab tab-header" data-tab="kingdom-panel" href="#">Kingdom</a>
+						<a class="tab tab-header" data-tab="research-panel" href="#">Research</a>
+						<span class="tab active">Smithing</span>
 					</div>
-					<div class="half-column brown-tinge height-200">
-						<span class="left">Queue</span>
-						<span class="right dark-grey">max <span id="numSmiths">0</span> items</span>
-						<div id="smithing-queue"></div>
+					<div class="smithing-columns">
+						<div class="smithing-box">
+							<div class="section-head"><span>Plans</span><span id="plans-note"></span></div>
+							<div id="smithing-recipes"></div>
+						</div>
+						<div class="smithing-box">
+							<div class="section-head"><span>Queue</span><span id="smiths-busy"></span></div>
+							<div id="smithing-queue"></div>
+						</div>
 					</div>
 					<div id="manufacturing-tooltip" class="hidden"></div>
 					
@@ -145,36 +145,40 @@
 			
 				<div id="resource-panel" class="half-column big-border panel">
 					<h2>Resources</h2>
-					<table class="more-space">
+					<table class="resource-table">
+						<colgroup>
+							<col class="name"><col class="amount"><col class="rate">
+							<col class="name"><col class="amount"><col class="rate">
+						</colgroup>
 						<tr data-resource="food">
 							<td>Food</td>
-							<td id="resource-food">0.00</td>
-							<td></td>
+							<td id="resource-food">0.0</td>
+							<td class="rate"></td>
 						</tr>
 						<tr data-resource="stone" class="hidden">
 							<td>Stone</td>
-							<td id="resource-stone">0.00</td>
-							<td></td>
+							<td id="resource-stone">0.0</td>
+							<td class="rate"></td>
 						</tr>
 						<tr data-resource="research" class="hidden">
 							<td>Research</td>
-							<td id="resource-research">0.00</td>
-							<td></td>
+							<td id="resource-research">0.0</td>
+							<td class="rate"></td>
 						</tr>
 						<tr data-resource="coal" class="hidden">
 							<td>Coal</td>
-							<td id="resource-coal">0.00</td>
-							<td></td>
+							<td id="resource-coal">0.0</td>
+							<td class="rate"></td>
 						</tr>
 						<tr data-resource="copperore" class="hidden">
 							<td>Copper Ore</td>
-							<td id="resource-copperore">0.00</td>
-							<td></td>
+							<td id="resource-copperore">0.0</td>
+							<td class="rate"></td>
 						</tr>
 						<tr data-resource="copper" class="hidden">
 							<td>Copper</td>
-							<td id="resource-copper">0.00</td>
-							<td></td>
+							<td id="resource-copper">0.0</td>
+							<td class="rate"></td>
 						</tr>
 					</table>
 					<button class="hidden" id="boon">Boon</button>

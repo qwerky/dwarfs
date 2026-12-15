@@ -45,14 +45,15 @@ tools = {
 				}
 				var tool = "";
 				if (d.tool != null) {
-					tool = d.tool;
+					tool = manufacturing.recipes[d.tool].name;
 				}
 				inuseDiv.append("<div class='list-select' data-key='" + i + "'><span class='left'>" + d.name + "<br/><span class='dark-grey smaller pad-sides'>" + job + "</span></span><span class='right dark-green'>" + tool + "</span><div class='clear'/><hr/></div>");
 			}
 			
+			//Spare tools, as cards like the plans on the smithing panel
 			var spareDiv = $("div#tools-spare");
 			spareDiv.empty();
-			
+
 			for (var prop in manufacturing.stock) {
 				var inUse = tools.assigned[prop];
 				if (inUse === undefined) {
@@ -62,9 +63,34 @@ tools = {
 				var spare = stock - inUse;
 				if (spare > 0) {
 					var item = manufacturing.recipes[prop];
-					spareDiv.append("<div class='list-select' data-key='" + item.key + "'>" + item.name + ": " + spare + "</div>");
+					spareDiv.append(
+						"<div class='list-select card' data-key='" + item.key + "'>" +
+							"<div class='card-top'>" +
+								"<span class='card-name'>" + item.name + "</span>" +
+								"<span class='card-count' title='How many are spare'>\u00d7" + spare + "</span>" +
+							"</div>" +
+							"<div class='card-details'>" + item.tooltip + "</div>" +
+						"</div>");
 				}
 			}
+			if (spareDiv.children().length == 0) {
+				spareDiv.append("<div class='list-empty'>No spare tools. Smiths make them on the Smithing panel.</div>");
+			}
+
+			//Rebuilding the lists loses the highlight, so put it back on whatever was selected
+			tools.reselect(inuseDiv);
+			tools.reselect(spareDiv);
+		},
+
+		//Highlights the item in a list whose key was selected, if it's still there
+		reselect: function(listDiv) {
+			var key = listDiv.data("key");
+			if (key === undefined) {
+				return;
+			}
+			listDiv.children("div.list-select").filter(function() {
+				return $(this).data("key") == key;
+			}).addClass("list-selected");
 		}
 };
 

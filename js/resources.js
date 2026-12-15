@@ -10,20 +10,48 @@ resources = {
 			copper: 0.00
 		},
 		
+		//Shows each resource's amount, and if given this tick's changes, its rate per second
 		renderPanel: function(delta) {
 			for (var prop in resources.stuff) {
 				var td = $("td#resource-" + prop);
-				td.text(resources.stuff[prop].toFixed(2));
+				td.text(resources.formatAmount(resources.stuff[prop]));
 				
 				if (delta != undefined) {
-					var change = delta[prop];
-					var sign = "";
-					if (change > 0) {
-						sign = "+";
-					}
-					td.next().html("<span class='dark-grey'>" + sign + change.toFixed(2) + "</span>");
+					var perSecond = delta[prop] * 1000 / constants.tickLength;
+					var rateTd = td.next();
+					rateTd.html(resources.formatRate(perSecond));
+					rateTd.toggleClass("rising", perSecond >= 0.005);
+					rateTd.toggleClass("falling", perSecond <= -0.005);
 				}
 			}
+		},
+		
+		//Amounts: 1 decimal place, then whole numbers with separators from 1,000, then shortened from a million (eg 1.2M)
+		formatAmount: function(n) {
+			var abs = Math.abs(n);
+			if (abs >= 1e9) {
+				return (n / 1e9).toFixed(1) + "B";
+			}
+			if (abs >= 1e6) {
+				return (n / 1e6).toFixed(1) + "M";
+			}
+			//Round down, so it never looks like you have enough for something when you don't (999.96 shows as 999.9, not 1000.0)
+			if (abs >= 1000) {
+				return Math.floor(n).toLocaleString("en-US");
+			}
+			return (Math.floor(n * 10) / 10).toFixed(1);
+		},
+		
+		//Rates per second as HTML, eg "+2.7/s". Under 10 they get up to 2 decimal places so slow trickles (like smelting)
+		//don't show as 0; trailing zeros are dropped ("+1.5/s", not "+1.50/s")
+		formatRate: function(perSecond) {
+			var abs = Math.abs(perSecond);
+			if (abs < 0.005) {
+				return "0/s";
+			}
+			var text = abs >= 1000 ? resources.formatAmount(abs) : String(parseFloat(abs.toFixed(abs >= 10 ? 1 : 2)));
+			var sign = perSecond > 0 ? "+" : "&minus;";
+			return sign + text + "/s";
 		},
 		
 		tick: function() {
@@ -144,7 +172,7 @@ resources = {
 		//Shows what finding the mountain opens up. Safe to repeat; also used when loading a save
 		revealMountain: function() {
 			$("div#kingdom-panel").removeClass("hidden");
-			$("tr#digging-prof").removeClass("hidden");
+			$("#digging-prof").removeClass("hidden");
 			$("td#resource-stone").parent("tr").removeClass("hidden");
 		}
 };
