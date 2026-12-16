@@ -5,11 +5,11 @@ constants = {
 
 		//Base values for food
 		baseForage: 1.5,	//forages gather this much per tick
-		baseFarming: 3.0,	//farmers produce this much per tick
-		baseFoodEat: 0.5,	//each dwarf eats this per tick
+		baseFarming: 2.0,	//farmers produce this much per tick
+		baseFoodEat: 1.0,	//each dwarf eats this per tick
 		
-		//Base value for digging is 0.1 per tick per dwarf
-		baseDig: 0.9,
+		//Base value for digging is 0.2 per tick per dwarf
+		baseDig: 0.2,
 		
 		//Base value for ore is 0.1 per tick per dwarf
 		baseOre: 0.1,

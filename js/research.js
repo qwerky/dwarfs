@@ -2,6 +2,20 @@ research = {
 		//An idea's action() runs when it's researched, and again for every researched idea when a save is loaded,
 		//so it must be safe to repeat (eg show things, unlock things; never add to a count)
 		ideas: {
+			storeroom: {
+				key: "storeroom",
+				researched: false,
+				visible: false,
+				cost: {
+					research: 30
+				},
+				name: "Store Rooms",
+				description: "Your stuff is piling up and the mountain is getting untidy",
+				bonustooltip: "Unlocks Store Rooms",
+				action: function() {
+					kingdom.get("storeroom").unlocked = true;
+				}
+			},
 			mining: {
 				key: "mining",
 				researched: false,
@@ -28,7 +42,7 @@ research = {
 				description: "Smelting is the process of turning ores into metals",
 				bonustooltip: "Unlocks Smelter and Smithing",
 				action: function() {
-					kingdom.buildings[2].unlocked = true;
+					kingdom.get("smelter").unlocked = true;
 					research.unlock(research.ideas.smithing);
 				}
 			},
@@ -43,7 +57,7 @@ research = {
 				description: "Opens the basics of metal working",
 				bonustooltip: "Unlocks Smithy, Brewing and Tool Making",
 				action: function() {
-					kingdom.buildings[3].unlocked = true;
+					kingdom.get("smithy").unlocked = true;
 					research.unlock(research.ideas.brewing);
 					research.unlock(research.ideas.toolmaking);
 				}
@@ -122,12 +136,12 @@ research = {
 				bonustooltip: "Unlocks farms and farmers",
 				action: function() {
 					$("#farming-prof").removeClass("hidden");
-					var farm = kingdom.buildings[4];
+					var farm = kingdom.get("farm");
 					farm.unlocked = true;
 					//Show the farm straight away, rather than waiting until it's nearly affordable
 					if (!farm.appeared) {
 						farm.appeared = true;
-						kingdom.show(farm.name, 4);
+						kingdom.show(farm.name, kingdom.indexOf("farm"));
 					}
 				}
 			}
@@ -172,10 +186,21 @@ research = {
 			return true;
 		},
 		
-		//Adds an idea to the research panel
+		//Adds an idea to the research panel. Ideas are always listed in the order they're defined above,
+		//whatever order they're unlocked in, so the list doesn't reorder when a save is loaded
 		unlock: function(idea) {
 			if (!idea.researched && !idea.visible) {
-				$("div#research-items").append('<div data-idea="' + idea.key + '" class="research no-select">' + idea.name + '</div>');
+				var div = $('<div data-idea="' + idea.key + '" class="research no-select">' + idea.name + '</div>');
+				var order = Object.keys(research.ideas);
+				var position = order.indexOf(idea.key);
+				var after = $("div#research-items").children().filter(function() {
+					return order.indexOf($(this).data("idea")) > position;
+				}).first();
+				if (after.length) {
+					div.insertBefore(after);
+				} else {
+					$("div#research-items").append(div);
+				}
 				idea.visible = true;
 			}
 		},

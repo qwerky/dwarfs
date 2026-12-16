@@ -3,8 +3,9 @@ kingdom = {
 		freeSpace: 0,
 		
 		renderPanel: function() {
-			$("td#used-space").text(kingdom.sizeUsed.toFixed(2));
-			$("td#free-space").text(kingdom.freeSpace.toFixed(2));
+			//Same formatting as the resources panel
+			$("td#used-space").text(resources.formatAmount(kingdom.sizeUsed));
+			$("td#free-space").text(resources.formatAmount(kingdom.freeSpace));
 			
 			$("div#kingdom-buildings").children().each(function() {
 				var index = $(this).data("index");
@@ -20,9 +21,7 @@ kingdom = {
 		},
 		
 		tick: function() {
-			var digAmt = dwarfs.jobs.digging * constants.baseDig;
-			kingdom.freeSpace += digAmt;
-			
+			//Free space from digging is added in resources.tick(), which runs first
 			kingdom.checkAppearances();
 			kingdom.renderPanel();
 		},
@@ -76,10 +75,11 @@ kingdom = {
 		
 		//Building definitions. Besides its data, a building can have:
 		// - jobSpace: the job it makes room for; each one owned allows one more dwarf in that job
+		// - storage: amounts each one bought adds to resource limits
 		// - action(): one-off effect, run once each time one is bought (not on load, so save its results)
 		// - unlocks(): what owning at least one opens up. Runs on every purchase and again on load, so it must be safe to repeat
 		buildings:[{
-				//0 Living space
+				// Living space
 				key: "quarters",
 				owned: 0,
 				appeared: false,
@@ -95,7 +95,7 @@ kingdom = {
 					dwarfs.capacity++;
 				}
 			},{
-				//1 Workshop
+				// Workshop
 				key: "workshop",
 				owned: 0,
 				appeared: false,
@@ -115,7 +115,45 @@ kingdom = {
 					research.unlock(research.ideas.mining);
 				}
 			},{
-				//2 Smelter
+				// Storage
+				key: "storeroom",
+				owned: 0,
+				appeared: false,
+				unlocked: false,
+				spaceRequired: 10,
+				cost: {
+					stone: 30,
+				},
+				name: "Store Room",
+				tooltip: "A place to store your piles of stuff",
+				bonustooltip: "Increases resource limits",
+				//How much each one adds to the resource limits
+				storage: {
+					food: 100,
+					stone: 50,
+					coal: 20,
+					copperore: 20,
+					copper: 10
+				}
+			},{
+				// Library
+				key: "library",
+				owned: 0,
+				appeared: false,
+				unlocked: false,
+				spaceRequired: 10,
+				cost: {
+					stone: 30,
+				},
+				name: "Library",
+				tooltip: "A place for your tinkerers to study and store their scrolls",
+				bonustooltip: "Increases research limit",
+				//How much each one adds to the resource limits
+				storage: {
+					research: 100
+				}
+			},{
+				// Smelter
 				key: "smelter",
 				owned: 0,
 				appeared: false,
@@ -134,7 +172,7 @@ kingdom = {
 					$("td#resource-copper").parent("tr").removeClass("hidden");
 				}
 			},{
-				//3 Smithy
+				// Smithy
 				key: "smithy",
 				owned: 0,
 				appeared: false,
@@ -152,7 +190,7 @@ kingdom = {
 					$("a.tab-header[data-tab='smithing-panel']").removeClass("hidden");
 				}
 			},{
-				//4 Farm
+				// Farm
 				key: "farm",
 				owned: 0,
 				appeared: false,
@@ -160,7 +198,6 @@ kingdom = {
 				spaceRequired: 20.0,
 				cost: {
 					stone: 50.0
-					//TODO cost tools as well
 				},
 				name: "Underground Farm",
 				tooltip: "Spread some mud on the cavern floor and you can cultivate all sorts of dwarven delights.",
@@ -168,6 +205,21 @@ kingdom = {
 				jobSpace: "farming"
 			}
 		],
+		
+		//Finds a building by its key. Use this rather than a position in the list, so adding or reordering buildings doesn't break anything
+		get: function(key) {
+			return kingdom.buildings[kingdom.indexOf(key)];
+		},
+		
+		//A building's position in the list, by its key (-1 if there's no such building)
+		indexOf: function(key) {
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				if (kingdom.buildings[i].key == key) {
+					return i;
+				}
+			}
+			return -1;
+		},
 		
 		//Purchases a building and sets the new escalated prices
 		purchase: function (b) {
@@ -183,6 +235,13 @@ kingdom = {
 			
 			b.owned++;
 			kingdom.updatePrice(b);
+
+			//Storage buildings raise resource limits. Limits are saved, so this is only done on purchase, not on load
+			for (var prop in b.storage) {
+				if (resources.limits[prop] !== undefined) {
+					resources.limits[prop] += b.storage[prop];
+				}
+			}
 			if (b.action) {
 				b.action();
 			}

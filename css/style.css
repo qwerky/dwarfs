@@ -205,9 +205,9 @@ table.resource-table {
 	border-collapse: collapse;
 }
 
-table.resource-table col.name   { width: 20%; }
-table.resource-table col.amount { width: 15%; }
-table.resource-table col.rate   { width: 15%; }
+table.resource-table col.name   { width: 18%; }
+table.resource-table col.amount { width: 20%; }	/* wide enough for "amount / limit" */
+table.resource-table col.rate   { width: 12%; }
 
 table.resource-table td {
 	padding: 4px 6px;
@@ -231,6 +231,23 @@ table.resource-table td:nth-child(3n) {
 table.resource-table td.rate {
 	color: var(--muted);
 	font-size: 0.9em;
+}
+
+/* The " / limit" after an amount */
+table.resource-table span.limit {
+	color: var(--muted);
+}
+
+/* Kingdom panel: space table in the left third, building buttons in the right two thirds */
+table.resource-table.kingdom-stats {
+	width: 33%;
+}
+
+table.kingdom-stats col.name   { width: 60%; }
+table.kingdom-stats col.amount { width: 40%; }
+
+div#kingdom-buildings {
+	width: 64%;
 }
 
 table.resource-table td.rate.rising {

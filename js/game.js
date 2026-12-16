@@ -26,7 +26,8 @@ game = {
 
 				resources: {
 					foundMountain: resources.foundMountain,
-					stuff: {}
+					stuff: {},
+					limits: {}
 				},
 
 				kingdom: {
@@ -54,6 +55,10 @@ game = {
 
 			for (var prop in resources.stuff) {
 				state.resources.stuff[prop] = resources.stuff[prop];
+			}
+			
+			for (var prop in resources.limits) {
+				state.resources.limits[prop] = resources.limits[prop];
 			}
 
 			for (var i=0; i<kingdom.buildings.length; i++) {
@@ -101,6 +106,11 @@ game = {
 			resources.foundMountain = state.resources.foundMountain === true;
 			for (var prop in resources.stuff) {
 				resources.stuff[prop] = num(state.resources.stuff[prop], resources.stuff[prop]);
+			}
+			//Storage limits. Saves from before limits existed, or missing one, keep the starting limit
+			var savedLimits = state.resources.limits || {};
+			for (var prop in resources.limits) {
+				resources.limits[prop] = num(savedLimits[prop], resources.limits[prop]);
 			}
 			
 			//Buildings, with prices escalated for the number owned
@@ -203,9 +213,29 @@ function autosave() {
 	}
 }
 
+//Set when the game is wiped, to stop it being saved again
+var gameWiped = false;
+
+//Cheat: deletes the save, its backup and any broken save, then reloads the page to start a new game
+function wipeGame() {
+	if (!confirm("Wipe this game and its saves, and start again?")) {
+		return;
+	}
+	gameWiped = true;
+	localStorage.removeItem(SAVE_KEY);
+	localStorage.removeItem(SAVE_BACKUP_KEY);
+	localStorage.removeItem(SAVE_BROKEN_KEY);
+	location.reload();
+}
+
 //Writes the game state to localStorage, keeping the previous save as a backup.
 //Returns true if the save worked.
 function save() {
+	//Once the game's been wiped, don't let anything (eg autosave) write it back before the page reloads
+	if (gameWiped) {
+		return false;
+	}
+	
 	try {
 		var json = JSON.stringify(game.getState());
 
@@ -294,12 +324,22 @@ function load() {
 
 $(document).ready(function() {
 	
-	$("a#save").click(function() {
+	$("a#save").click(function(e) {
+		e.preventDefault();
 		save();
 	});
 	
+	if (cheatmode) {
+		$("span#wipe-cheat").removeClass("hidden");
+	}
+	$("a#wipe").click(function(e) {
+		e.preventDefault();
+		wipeGame();
+	});
+	
 	//Going back to the last save: reload the page, which loads it on startup
-	$("a#load").click(function() {
+	$("a#load").click(function(e) {
+		e.preventDefault();
 		location.reload();
 	});
 	

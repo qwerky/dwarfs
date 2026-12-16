@@ -1,6 +1,7 @@
 resources = {
 		foundMountain: false,
 		
+		// Stores the qty of each resource owned
 		stuff: {
 			food: 0.00,
 			stone: 0.00,
@@ -9,12 +10,37 @@ resources = {
 			copperore: 0.00,
 			copper: 0.00
 		},
+
+		// Stores the limit of how much of each resource can be stored.
+		// Resources with no entry here do not have a limit.
+		limits: {
+			food: 100,
+			stone: 50,
+			research: 100,
+			coal: 20,
+			copperore: 20,
+			copper: 10
+		},
+		
+		//How much more of a resource there's room to store. Infinity for resources with no limit.
+		//Never negative, even if something (eg a cheat) has pushed the amount over the limit
+		roomFor: function(prop) {
+			var limit = resources.limits[prop];
+			if (limit === undefined) {
+				return Infinity;
+			}
+			return Math.max(0, limit - resources.stuff[prop]);
+		},
 		
 		//Shows each resource's amount, and if given this tick's changes, its rate per second
 		renderPanel: function(delta) {
 			for (var prop in resources.stuff) {
 				var td = $("td#resource-" + prop);
-				td.text(resources.formatAmount(resources.stuff[prop]));
+				var html = resources.formatAmount(resources.stuff[prop]);
+				if (resources.limits[prop] !== undefined) {
+					html += "<span class='limit'> / " + resources.formatLimit(resources.limits[prop]) + "</span>";
+				}
+				td.html(html);
 				
 				if (delta != undefined) {
 					var perSecond = delta[prop] * 1000 / constants.tickLength;
@@ -40,6 +66,14 @@ resources = {
 				return Math.floor(n).toLocaleString("en-US");
 			}
 			return (Math.floor(n * 10) / 10).toFixed(1);
+		},
+		
+		//Limits are usually whole numbers, so show them without the ".0" (50, not 50.0)
+		formatLimit: function(n) {
+			if (n < 1000 && n == Math.floor(n)) {
+				return String(n);
+			}
+			return resources.formatAmount(n);
 		},
 		
 		//Rates per second as HTML, eg "+2.7/s". Under 10 they get up to 2 decimal places so slow trickles (like smelting)
@@ -112,23 +146,28 @@ resources = {
 			} while (foodEaten > foodAvailThisTick);
 			delta["food"] = foodProduced - foodEaten;
 			
-			//Digging and tinkering
+			//Digging and tinkering.
+			//Digging also clears free space in the kingdom; it's worked out here with the other resources
+			//so the diggers are only gone through once
+			var spaceDug = 0;
+			var hasSmelter = kingdom.get("smelter").owned > 0;	//diggers find coal once there's a smelter
 			for (var i=0; i<others.length; i++) {
 				var d = others[i];
-				
+
 				if (d.job == null) {
 					continue;
 				} else if (d.job == "digging") {
-					
+
 					var digAmt = constants.baseDig * tools.getToolBonus(d.tool, "digging");
 					delta["stone"] += digAmt;
+					spaceDug += digAmt;
 					
 					if (research.ideas.mining.researched) {
 						var copperOreAmt = constants.baseOre * tools.getToolBonus(d.tool, "mining");
 						delta["copperore"] += copperOreAmt;
 					}
 					
-					if (kingdom.buildings[2].owned > 0) {
+					if (hasSmelter) {
 						var coalAmt = constants.baseOre * tools.getToolBonus(d.tool, "mining");
 						delta["coal"] += coalAmt;
 					}
@@ -146,15 +185,37 @@ resources = {
 			//This is the total amount of smelting we can do per tick, over all ores.
 			var smeltPower = dwarfs.jobs.smelting * constants.baseSmelt;
 			
-			//Can't smelt more than we have the resources for
-			var copperAmt = Math.min.apply(Math, [smeltPower, resources.stuff.copperore, resources.stuff.coal]);
+			//Can't smelt more than we have the resources for, or more than there's room to store
+			var copperAmt = Math.min(smeltPower, resources.stuff.copperore, resources.stuff.coal, resources.roomFor("copper"));
 			
 			delta["coal"] -= copperAmt;
 			delta["copperore"] -= copperAmt;
 			delta["copper"] += copperAmt;
 			
+			//Apply the changes. Gains stop at the resource's limit, and the delta is set to what was actually
+			//added so the rate shown is real (a full store shows 0/s)
 			for (var prop in delta) {
+				if (delta[prop] > 0) {
+					delta[prop] = Math.min(delta[prop], resources.roomFor(prop));
+				}
 				resources.stuff[prop] += delta[prop];
+			}
+			kingdom.freeSpace += spaceDug;
+			
+			//Running out of room for food or stone gives the idea of store rooms.
+			//(Checks visible first, so once it's unlocked this costs almost nothing per tick)
+			var storeroomIdea = research.ideas.storeroom;
+			if (!storeroomIdea.visible && (resources.roomFor("food") == 0 || resources.roomFor("stone") == 0)) {
+				research.unlock(storeroomIdea);
+				logEvent("The mountain is getting messy and you can't keep things just laying around. Perhaps the tinkerers have an idea?");
+			}
+
+			//Running out of room for research unlocks the library straight away (no research needed).
+			//It then appears in the kingdom panel once it's nearly affordable, like other buildings
+			var library = kingdom.get("library");
+			if (!library.unlocked && resources.roomFor("research") == 0) {
+				library.unlocked = true;
+				logEvent("Your tinkerers' notes are piling up in every corner. A library would give them somewhere to keep it all.");
 			}
 			
 			// Unlock kingdom and stone once enough food has been foraged

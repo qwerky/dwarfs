@@ -24,7 +24,7 @@ $(document).ready(function() {
 function tick() {
 	
 	if (dwarfs.capacity > dwarfs.citizens) {
-		if (roll(1, 10)) {
+		if (roll(1, 20)) {
 			var d = dwarfs.addCitizen();
 			logEvent(d.name + " wanders into your kingdom and takes up residence");
 		}

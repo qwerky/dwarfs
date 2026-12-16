@@ -95,14 +95,17 @@
 						<a class="tab tab-header hidden" data-tab="research-panel" href="#">Research</a>
 						<a class="tab tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
 					</div>
-					<table class="left">
-						<tr title="The space in your mountain kingdom that is taken up by the stuff you've build">
-							<td>Size Used</td>
-							<td id="used-space">0</td>
+					<table class="resource-table kingdom-stats left">
+						<colgroup>
+							<col class="name"><col class="amount">
+						</colgroup>
+						<tr title="The space in your mountain kingdom that is taken up by the stuff you've built">
+							<td>Space Used</td>
+							<td id="used-space">0.0</td>
 						</tr>
 						<tr title="The empty space you have that is available for building in">
 							<td>Free Space</td>
-							<td id="free-space">0</td>
+							<td id="free-space">0.0</td>
 						</tr>
 					</table>
 					<div id="kingdom-buildings" class="right"></div>
@@ -206,6 +209,8 @@
 			<div class="right">
 				<span id="autosave" style="display:none;">autosave</span>
 				&nbsp;&nbsp;
+				<span id="wipe-cheat" class="hidden"><a id="wipe" href="#" title="Cheat: delete the game and its saves, and start again">wipe</a>
+				&nbsp; | &nbsp;</span>
 				<a id="save" href="#">save</a>
 				&nbsp; | &nbsp;
 				<a id="load" href="#">load</a>
