@@ -24,5 +24,20 @@ constants = {
 		pricesEscalate: 1.4,
 		
 		//Appearance requirements, ie how much of the resources you need before it appears
-		appearanceRequirements: 0.5
+		appearanceRequirements: 0.5,
+
+		//Order: how organised the colony is. It's unlocked when the population reaches this many dwarfs...
+		orderUnlockPopulation: 15,
+		//...and starts at this value
+		orderStart: 100,
+		//Order lost for every dwarf over this population
+		orderCrowdingThreshold: 15,
+		orderPerExtraDwarf: 1,
+		//Order lost for every full group of this many dwarfs in the same job
+		orderJobGroupSize: 5,
+		orderPerJobGroup: 1,
+		//How much each foreman (supervising dwarf) removes from every job's penalty
+		orderPerSupervisor: 1,
+		//Order scales resource production as a percentage (100 = normal), up to this cap
+		orderProductionCap: 200
 };

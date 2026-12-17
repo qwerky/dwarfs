@@ -2,10 +2,20 @@ kingdom = {
 		sizeUsed: 0,
 		freeSpace: 0,
 		
+		//Order: how organised or disorganised the colony is. Unlocked when the population reaches
+		//constants.orderUnlockPopulation, when it starts at constants.orderStart
+		orderUnlocked: false,
+		order: 0,
+		//Resource production is multiplied by this. Worked out with order, so the tick doesn't have to; 1 while order is locked
+		orderMultiplier: 1,
+		
 		renderPanel: function() {
 			//Same formatting as the resources panel
 			$("td#used-space").text(resources.formatAmount(kingdom.sizeUsed));
 			$("td#free-space").text(resources.formatAmount(kingdom.freeSpace));
+			if (kingdom.orderUnlocked) {
+				$("td#order").text(kingdom.order);
+			}
 			
 			$("div#kingdom-buildings").children().each(function() {
 				var index = $(this).data("index");
@@ -22,8 +32,58 @@ kingdom = {
 		
 		tick: function() {
 			//Free space from digging is added in resources.tick(), which runs first
+			
+			if (!kingdom.orderUnlocked && dwarfs.citizens >= constants.orderUnlockPopulation) {
+				kingdom.unlockOrder();
+			}
+			
 			kingdom.checkAppearances();
 			kingdom.renderPanel();
+		},
+		
+		//Starts keeping track of order, once the colony is big enough to need organising
+		unlockOrder: function() {
+			kingdom.orderUnlocked = true;
+			kingdom.calculateOrder();
+			kingdom.revealOrder();
+			research.unlock(research.ideas.organisation);
+			logEvent("Your mountain is turning into a small community, at some point the hustle and bustle might turn to chaos");
+		},
+		
+		//Works out order from the current state of the colony. It isn't run every tick: call it
+		//whenever something that affects order changes (eg a new dwarf arrives)
+		calculateOrder: function() {
+			if (!kingdom.orderUnlocked) {
+				return;
+			}
+			var order = constants.orderStart;
+
+			//Crowding: the more dwarfs, the harder the colony is to organise
+			var extraDwarfs = Math.max(0, dwarfs.citizens - constants.orderCrowdingThreshold);
+			order -= extraDwarfs * constants.orderPerExtraDwarf;
+
+			//Busy jobs: large crews in the same job need more organising
+			//(foremen reduce this, but don't help with crowding)
+			for (var job in dwarfs.jobs) {
+				order -= kingdom.jobOrderPenalty(job);
+			}
+
+			kingdom.order = order;
+			//Order as a percentage of normal production: never below nothing, never above the cap
+			kingdom.orderMultiplier = Math.max(0, Math.min(order, constants.orderProductionCap)) / 100;
+		},
+
+		//How much order a job's crew costs: some for every full group of dwarfs in it. Every foreman
+		//reduces every job's penalty, but can't take any job below nothing
+		jobOrderPenalty: function(job) {
+			var groups = Math.floor(dwarfs.jobs[job] / constants.orderJobGroupSize);
+			var supervision = dwarfs.jobs.supervising * constants.orderPerSupervisor;
+			return Math.max(0, groups * constants.orderPerJobGroup - supervision);
+		},
+
+		//Shows the order row in the kingdom panel. Safe to repeat; also used when loading a save
+		revealOrder: function() {
+			$("tr#order-row").removeClass("hidden");
 		},
 		
 		//Checks to see if new buildings should appear in the panel
@@ -203,6 +263,23 @@ kingdom = {
 				tooltip: "Spread some mud on the cavern floor and you can cultivate all sorts of dwarven delights.",
 				bonustooltip: "Allows 1 farmer",
 				jobSpace: "farming"
+			},{
+				// Foreman's Office
+				key: "foremansoffice",
+				owned: 0,
+				appeared: false,
+				unlocked: false,
+				spaceRequired: 5.0,
+				cost: {
+					stone: 20.0
+				},
+				name: "Foreman's Office",
+				tooltip: "Somewhere to keep the rotas and shout at people",
+				bonustooltip: "Allows 1 foreman",
+				jobSpace: "supervising",
+				unlocks: function() {
+					$("#foreman-prof").removeClass("hidden");
+				}
 			}
 		],
 		

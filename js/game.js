@@ -33,6 +33,7 @@ game = {
 				kingdom: {
 					sizeUsed: kingdom.sizeUsed,
 					freeSpace: kingdom.freeSpace,
+					orderUnlocked: kingdom.orderUnlocked,
 					buildings: {}
 				},
 
@@ -116,6 +117,12 @@ game = {
 			//Buildings, with prices escalated for the number owned
 			kingdom.sizeUsed = num(state.kingdom.sizeUsed, 0);
 			kingdom.freeSpace = num(state.kingdom.freeSpace, 0);
+			//Order. Saves from before order existed load with it locked; it unlocks on the next tick if the population is big enough.
+			//The value itself isn't saved: it's calculated once the dwarfs are loaded, below
+			kingdom.orderUnlocked = state.kingdom.orderUnlocked === true;
+			if (kingdom.orderUnlocked) {
+				kingdom.revealOrder();
+			}
 			for (var i=0; i<kingdom.buildings.length; i++) {
 				var b = kingdom.buildings[i];
 				var saved = state.kingdom.buildings[b.key];
@@ -144,6 +151,7 @@ game = {
 			dwarfs.recountJobs();
 			dwarfs.calculateWorkspace();
 			tools.recountAssigned();
+			kingdom.calculateOrder();
 			
 			//Unlocks. Rather than saving what's been unlocked, re-run the effects that unlocked it.
 			//Mark what's been researched first, so these don't put already-researched ideas back in the research list
@@ -177,6 +185,10 @@ game = {
 						research.unlock(idea);
 					}
 				}
+			}
+			//Saves from before Organisation existed may have order unlocked without it showing. Does nothing if it's already listed or researched
+			if (kingdom.orderUnlocked) {
+				research.unlock(research.ideas.organisation);
 			}
 			
 			//Building list, now that research has finished unlocking things

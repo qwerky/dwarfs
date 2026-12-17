@@ -10,6 +10,7 @@ dwarfs = {
 			dwarfs.citizens++;
 			var d = new Dwarf();
 			dwarfs.residents.push(d);
+			kingdom.calculateOrder();
 			tools.renderPanel();
 			return d;
 		},
@@ -21,9 +22,10 @@ dwarfs = {
 			tinkering: 0,
 			smelting: 0,
 			smithing: 0,
-			farming: 0
+			farming: 0,
+			supervising: 0
 		},
-		
+
 		//How many jobs can do the job, -1 means no limit
 		workspace: {
 			foraging: -1,
@@ -31,7 +33,8 @@ dwarfs = {
 			tinkering: 0,
 			smelting: 0,
 			smithing: 0,
-			farming: 0
+			farming: 0,
+			supervising: 0
 		},
 		
 		//Recounts how many dwarfs are in each job from the residents
@@ -78,10 +81,11 @@ dwarfs = {
 				if (d.job == null) {
 					d.job = "foraging";
 					dwarfs.jobs.foraging++;
+					kingdom.calculateOrder();
 					return d;
 				}
 			}
-			
+
 			//No idle dwarfs found
 			for (var i=0; i<dwarfs.residents.length; i++) {
 				var d = dwarfs.residents[i];
@@ -90,6 +94,7 @@ dwarfs = {
 					dwarfs.jobs[oldJob]--;
 					d.job = "foraging";
 					dwarfs.jobs.foraging++;
+					kingdom.calculateOrder();
 					logEvent(d.name + " is too hungry to continue " + oldJob);
 					return d;
 				}
@@ -102,6 +107,7 @@ dwarfs = {
 				if (d.job == null) {
 					d.job = job;
 					dwarfs.jobs[job]++;
+					kingdom.calculateOrder();
 					tools.renderPanel();
 					return d;
 				}
@@ -114,6 +120,7 @@ dwarfs = {
 				if (d.job == job) {
 					d.job = null;
 					dwarfs.jobs[job]--;
+					kingdom.calculateOrder();
 					tools.renderPanel();
 					return d;
 				}
@@ -199,6 +206,12 @@ dwarfs = {
 			var reason = dwarfs.whyCantAssign(job);
 			if (reason !== null) {
 				html += "<br/><span class='tooltip-warning smaller'>" + reason + "</span>";
+			}
+			if (kingdom.orderUnlocked) {
+				var penalty = kingdom.jobOrderPenalty(job);
+				if (penalty > 0) {
+					html += "<br/><span class='tooltip-bad smaller'>&minus;" + penalty + " order</span>";
+				}
 			}
 			html += "<hr/><span class='dark-grey smaller'>Shift-click + or &minus; to move as many as you can</span>";
 			dwarfs.showTooltipBelow(row, html);

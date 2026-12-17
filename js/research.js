@@ -97,7 +97,7 @@ research = {
 				researched: false,
 				visible: false,
 				cost: {
-					research: 500
+					research: 1500
 				},
 				name: "Weapon Making",
 				description: "Allows your smiths to make simple weapons",
@@ -111,7 +111,7 @@ research = {
 				researched: false,
 				visible: false,
 				cost: {
-					research: 1000,
+					research: 800,
 					copper: 40
 				},
 				name: "Basic Copper Tools",
@@ -129,7 +129,7 @@ research = {
 				researched: false,
 				visible: false,
 				cost: {
-					research: 1500
+					research: 700
 				},
 				name: "Underground Farming",
 				description: "Farming produces more food that foraging",
@@ -143,6 +143,20 @@ research = {
 						farm.appeared = true;
 						kingdom.show(farm.name, kingdom.indexOf("farm"));
 					}
+				}
+			},
+			organisation: {
+				key: "organisation",
+				researched: false,
+				visible: false,
+				cost: {
+					research: 300
+				},
+				name: "Organisation",
+				description: "Someone needs to keep track of who's doing what",
+				bonustooltip: "Unlocks the Foreman's Office",
+				action: function() {
+					kingdom.get("foremansoffice").unlocked = true;
 				}
 			}
 		},

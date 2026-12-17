@@ -63,7 +63,7 @@ resources = {
 			}
 			//Round down, so it never looks like you have enough for something when you don't (999.96 shows as 999.9, not 1000.0)
 			if (abs >= 1000) {
-				return Math.floor(n).toLocaleString("en-US");
+				return Math.floor(n).toLocaleString("en-GB");
 			}
 			return (Math.floor(n * 10) / 10).toFixed(1);
 		},
@@ -116,6 +116,9 @@ resources = {
 				}
 			}
 			
+			//Order scales everything produced (not what's eaten or used up)
+			var orderMult = kingdom.orderMultiplier;
+
 			//Food
 			var foodEaten = dwarfs.citizens * constants.baseFoodEat;
 			do {
@@ -134,17 +137,23 @@ resources = {
 					foodProduced += foodFromThisDwarf;
 
 				}
-				
+				foodProduced *= orderMult;
+
 
 				var foodAvailThisTick = resources.stuff.food + foodProduced;
 				
 				//If not enough food to go around
 				if (foodEaten > foodAvailThisTick) {
 					var d = dwarfs.goForaging();
+					if (!d) {
+						//Everyone who can forage already is (possible when order is low): go hungry
+						break;
+					}
 					logEvent(d.name + " starts foraging");
 				}
 			} while (foodEaten > foodAvailThisTick);
-			delta["food"] = foodProduced - foodEaten;
+			//Can't eat more food than there is
+			delta["food"] = Math.max(foodProduced - foodEaten, -resources.stuff.food);
 			
 			//Digging and tinkering.
 			//Digging also clears free space in the kingdom; it's worked out here with the other resources
@@ -158,23 +167,23 @@ resources = {
 					continue;
 				} else if (d.job == "digging") {
 
-					var digAmt = constants.baseDig * tools.getToolBonus(d.tool, "digging");
+					var digAmt = constants.baseDig * tools.getToolBonus(d.tool, "digging") * orderMult;
 					delta["stone"] += digAmt;
 					spaceDug += digAmt;
 					
 					if (research.ideas.mining.researched) {
-						var copperOreAmt = constants.baseOre * tools.getToolBonus(d.tool, "mining");
+						var copperOreAmt = constants.baseOre * tools.getToolBonus(d.tool, "mining") * orderMult;
 						delta["copperore"] += copperOreAmt;
 					}
 					
 					if (hasSmelter) {
-						var coalAmt = constants.baseOre * tools.getToolBonus(d.tool, "mining");
+						var coalAmt = constants.baseOre * tools.getToolBonus(d.tool, "mining") * orderMult;
 						delta["coal"] += coalAmt;
 					}
 						
 				} else if (d.job == "tinkering") {
 					
-					var researchAmt = constants.baseResearch * tools.getToolBonus(d.tool, "tinkering");
+					var researchAmt = constants.baseResearch * tools.getToolBonus(d.tool, "tinkering") * orderMult;
 					delta["research"] += researchAmt;
 						
 				}
@@ -183,7 +192,7 @@ resources = {
 			//Smelting; have to work this out after we've figured out the ore/coal delta
 			
 			//This is the total amount of smelting we can do per tick, over all ores.
-			var smeltPower = dwarfs.jobs.smelting * constants.baseSmelt;
+			var smeltPower = dwarfs.jobs.smelting * constants.baseSmelt * orderMult;
 			
 			//Can't smelt more than we have the resources for, or more than there's room to store
 			var copperAmt = Math.min(smeltPower, resources.stuff.copperore, resources.stuff.coal, resources.roomFor("copper"));

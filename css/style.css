@@ -21,6 +21,7 @@
 	--text-bright: #f3e9cf;
 	--muted: #9a8f78;            /* secondary text */
 	--good: #a9c47f;             /* positive values, eg assigned tools */
+	--bad: #d0685a;              /* negative values, eg order lost */
 
 	/* Brass */
 	--brass: #b08d4a;
@@ -54,6 +55,7 @@
 	--job-smelting: #c06a30;     /* furnace */
 	--job-smithing: #b0904a;     /* brass */
 	--job-farming: #6f9050;      /* moss */
+	--job-supervising: #8a6a9a;  /* ledger ink */
 
 	/* Panel tabs */
 	--tab-strip-bg: #181510;     /* the bar the tabs sit in */
@@ -341,6 +343,10 @@ div#building-tooltip, div#research-tooltip, div#manufacturing-tooltip, div#job-t
 	color: var(--warning);
 }
 
+.tooltip-bad {
+	color: var(--bad);
+}
+
 div.too-expensive {
 	border: outset var(--too-expensive-border) 5px;
 	background: var(--too-expensive-bg);
@@ -596,6 +602,7 @@ span.pop-block.job-tinkering { background-color: var(--job-tinkering); }
 span.pop-block.job-smelting  { background-color: var(--job-smelting); }
 span.pop-block.job-smithing  { background-color: var(--job-smithing); }
 span.pop-block.job-farming   { background-color: var(--job-farming); }
+span.pop-block.job-supervising { background-color: var(--job-supervising); }
 
 span.pop-block.idle {
 	border: solid var(--warning) 1px;
@@ -626,6 +633,7 @@ div#job-list div.job[data-job="tinkering"] { border-left-color: var(--job-tinker
 div#job-list div.job[data-job="smelting"]  { border-left-color: var(--job-smelting); }
 div#job-list div.job[data-job="smithing"]  { border-left-color: var(--job-smithing); }
 div#job-list div.job[data-job="farming"]   { border-left-color: var(--job-farming); }
+div#job-list div.job[data-job="supervising"] { border-left-color: var(--job-supervising); }
 
 /* - count + joined into one control */
 span.stepper {
