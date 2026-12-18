@@ -12,6 +12,7 @@ dwarfs = {
 			var d = new Dwarf();
 			dwarfs.residents.push(d);
 			kingdom.calculateOrder();
+			dwarfs.checkPopulationUnlocks();
 			tools.renderPanel();
 			return d;
 		},
@@ -24,10 +25,11 @@ dwarfs = {
 			smelting: 0,
 			smithing: 0,
 			farming: 0,
-			supervising: 0
+			supervising: 0,
+			preaching: 0,
 		},
 
-		//How many jobs can do the job, -1 means no limit
+		//How many dwarfs can do the job, -1 means no limit
 		workspace: {
 			foraging: -1,
 			digging: -1,
@@ -35,7 +37,8 @@ dwarfs = {
 			smelting: 0,
 			smithing: 0,
 			farming: 0,
-			supervising: 0
+			supervising: 0,
+			preaching: 0,
 		},
 		
 		//Recounts how many dwarfs are in each job from the residents
@@ -48,6 +51,23 @@ dwarfs = {
 				if (job != null) {
 					dwarfs.jobs[job]++;
 				}
+			}
+		},
+
+		//Everything that unlocks when the population reaches a milestone, all in one place. Population only changes
+		//when a dwarf arrives, so it's called then (and when a save is loaded, which also catches up saves made before
+		//a milestone existed), never per tick. Each step must be safe to repeat: research.unlock() does nothing for
+		//ideas already listed or researched
+		checkPopulationUnlocks: function() {
+			if (dwarfs.citizens >= constants.orderUnlockPopulation) {
+				if (!kingdom.orderUnlocked) {
+					kingdom.unlockOrder();
+				}
+				research.unlock(research.ideas.organisation);
+			}
+			if (dwarfs.citizens >= constants.townPopulation) {
+				research.unlock(research.ideas.religion);
+				research.unlock(research.ideas.deepmines);
 			}
 		},
 

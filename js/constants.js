@@ -19,6 +19,8 @@ constants = {
 		
 		//base value for research (tinkering) is 1 per tick per dwarf
 		baseResearch: 1,
+		//base value for faith (preaching) is 2 per tick per dwarf
+		baseFaith: 2,
 		
 		//Price escalation
 		pricesEscalate: 1.4,
@@ -38,6 +40,9 @@ constants = {
 		orderPerJobGroup: 1,
 		//How much each foreman (supervising dwarf) removes from every job's penalty
 		orderPerSupervisor: 1,
+		//The Religion and Deep Mines research ideas appear once the population reaches this
+		townPopulation: 30,
+
 		//Room for this many dwarfs before any buildings
 		baseCapacity: 1,
 

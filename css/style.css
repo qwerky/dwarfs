@@ -50,6 +50,7 @@
 	--job-smithing: #b0904a;     /* brass */
 	--job-farming: #6f9050;      /* moss */
 	--job-supervising: #8a6a9a;  /* ledger ink */
+	--job-preaching: #d8c690;    /* candle gold */
 
 	/* Panel tabs */
 	--tab-strip-bg: #181510;     /* the bar the tabs sit in */
@@ -636,6 +637,7 @@ span.pop-block.job-smelting  { background-color: var(--job-smelting); }
 span.pop-block.job-smithing  { background-color: var(--job-smithing); }
 span.pop-block.job-farming   { background-color: var(--job-farming); }
 span.pop-block.job-supervising { background-color: var(--job-supervising); }
+span.pop-block.job-preaching { background-color: var(--job-preaching); }
 
 span.pop-block.idle {
 	border: solid var(--warning) 1px;
@@ -648,6 +650,23 @@ span.pop-block.room {
 }
 
 /* Job cards: name on the left, stepper on the right, edged in the job's colour */
+/* Jobs in two columns side by side: the everyday jobs on the left, colony roles (foremen, preachers) on the right */
+div#job-list {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+div#job-list div.job-column {
+	flex: 1;
+	min-width: 0;	/* let the columns share the width evenly, even with long job names */
+}
+
+/* A column with no jobs unlocked yet takes no room, so the other one gets the full width */
+div#job-list div.job-column:not(:has(div.job:not(.hidden))) {
+	display: none;
+}
+
 div#job-list div.job {
 	display: flex;
 	justify-content: space-between;
@@ -667,6 +686,7 @@ div#job-list div.job[data-job="smelting"]  { border-left-color: var(--job-smelti
 div#job-list div.job[data-job="smithing"]  { border-left-color: var(--job-smithing); }
 div#job-list div.job[data-job="farming"]   { border-left-color: var(--job-farming); }
 div#job-list div.job[data-job="supervising"] { border-left-color: var(--job-supervising); }
+div#job-list div.job[data-job="preaching"] { border-left-color: var(--job-preaching); }
 
 /* - count + joined into one control */
 span.stepper {

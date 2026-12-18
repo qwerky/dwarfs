@@ -31,21 +31,17 @@ kingdom = {
 		
 		tick: function() {
 			//Free space from digging is added in resources.tick(), which runs first
-			
-			if (!kingdom.orderUnlocked && dwarfs.citizens >= constants.orderUnlockPopulation) {
-				kingdom.unlockOrder();
-			}
-			
+			//(Order is unlocked by dwarfs.checkPopulationUnlocks(), when a dwarf arrives)
+
 			kingdom.checkAppearances();
 			kingdom.renderPanel();
 		},
 		
-		//Starts keeping track of order, once the colony is big enough to need organising
+		//Starts keeping track of order, once the colony is big enough to need organising. Called by dwarfs.checkPopulationUnlocks()
 		unlockOrder: function() {
 			kingdom.orderUnlocked = true;
 			kingdom.calculateOrder();
 			kingdom.revealOrder();
-			research.unlock(research.ideas.organisation);
 			logEvent("Your mountain is turning into a small community, at some point the hustle and bustle might turn to chaos");
 		},
 		
@@ -308,7 +304,30 @@ kingdom = {
 				jobSpace: "supervising",
 				unlocks: function() {
 					$("#foreman-prof").removeClass("hidden");
-				research.unlock(research.ideas.jobsheets);
+					research.unlock(research.ideas.jobsheets);
+				}
+			},{
+				// Chapel
+				key: "chapel",
+				owned: 0,
+				appeared: false,
+				unlocked: false,
+				spaceRequired: 15,
+				cost: {
+					food: 200,
+					stone: 60,
+					copper: 20
+				},
+				name: "Chapel",
+				tooltip: "Dwarf spiritual guidance",
+				bonustooltip: "Allows 1 preacher, increases faith limit",
+				storage: {
+					faith: 100
+				},
+				jobSpace: "preaching",
+				unlocks: function() {
+					$("#preacher-prof").removeClass("hidden");
+					$("td#resource-faith").parent("tr").removeClass("hidden");
 				}
 			}
 		],

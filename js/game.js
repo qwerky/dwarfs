@@ -126,7 +126,7 @@ game = {
 			//Buildings, with prices escalated for the number owned
 			kingdom.sizeUsed = num(state.kingdom.sizeUsed, 0);
 			kingdom.freeSpace = num(state.kingdom.freeSpace, 0);
-			//Order. Saves from before order existed load with it locked; it unlocks on the next tick if the population is big enough.
+			//Order. Saves from before order existed load with it locked; dwarfs.checkPopulationUnlocks(), below, unlocks it if the population is big enough.
 			//The value itself isn't saved: it's calculated once the dwarfs are loaded, below
 			kingdom.orderUnlocked = state.kingdom.orderUnlocked === true;
 			if (kingdom.orderUnlocked) {
@@ -212,10 +212,8 @@ game = {
 					furnishings.unlock(upgrade);
 				}
 			}
-			//Saves from before Organisation existed may have order unlocked without it showing. Does nothing if it's already listed or researched
-			if (kingdom.orderUnlocked) {
-				research.unlock(research.ideas.organisation);
-			}
+			//Population milestones. Already-reached ones do nothing; this catches up saves made before a milestone existed
+			dwarfs.checkPopulationUnlocks();
 			
 			//Building list, now that research has finished unlocking things
 			$("div#kingdom-buildings").empty();

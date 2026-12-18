@@ -188,9 +188,37 @@ research = {
 					furnishings.reveal();
 					furnishings.unlock(furnishings.upgrades.stonebunks);
 				}
+			},
+			religion: {
+				key: "religion",
+				researched: false,
+				visible: false,
+				cost: {
+					research: 800
+				},
+				name: "Religion",
+				description: "You begin to think that your dwarfs could use some spiritual guidance",
+				bonustooltip: "Unlocks chapels",
+				action: function() {
+					kingdom.get("chapel").unlocked = true;
+				}
+			},
+			deepmines: {
+				key: "deepmines",
+				researched: false,
+				visible: false,
+				cost: {
+					research: 800
+				},
+				name: "Deep Mines",
+				description: "Geologists think there might be other things to find if you dig a little deeper",
+				bonustooltip: "",
+				action: function() {
+					//TODO: what Deep Mines does
+				}
 			}
 		},
-		
+
 		renderPanel: function() {
 			$("div#research-items").children().each(function() {
 				var key = $(this).data("idea");

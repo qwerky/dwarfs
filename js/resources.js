@@ -6,6 +6,7 @@ resources = {
 			food: 0.00,
 			stone: 0.00,
 			research: 0.00,
+			faith: 0,
 			coal: 0.00,
 			copperore: 0.00,
 			copper: 0.00
@@ -17,6 +18,7 @@ resources = {
 			food: 100,
 			stone: 50,
 			research: 100,
+			faith: 0,	//all faith storage comes from chapels
 			coal: 20,
 			copperore: 20,
 			copper: 10
@@ -152,6 +154,7 @@ resources = {
 				food: 0,
 				stone: 0,
 				research: 0,
+				faith: 0,
 				coal: 0,
 				copperore: 0,
 				copper: 0
@@ -242,9 +245,12 @@ resources = {
 					
 					var researchAmt = constants.baseResearch * tools.getToolBonus(d.tool, "tinkering") * orderMult;
 					delta["research"] += researchAmt;
-						
+
 				}
 			}
+
+			//Preaching. No tools for it, so it only depends on how many preachers there are
+			delta["faith"] += dwarfs.jobs.preaching * constants.baseFaith * orderMult;
 			
 			//Smelting; have to work this out after we've figured out the ore/coal delta
 			
