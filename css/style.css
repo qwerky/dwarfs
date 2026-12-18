@@ -34,12 +34,6 @@
 	--button-bg-hover: #4a3f31;
 	--button-text: var(--text);
 
-	/* Buildings and research */
-	--affordable-bg: #2d3a20;
-	--affordable-border: #61793f;
-	--too-expensive-bg: #2a2530;
-	--too-expensive-border: #4c4356;
-
 	/* Smithing */
 	--progress: #8c4f24;         /* copper; progress bars fade from this... */
 	--progress-glow: #d9832f;    /* ...to a hot glow at the leading edge */
@@ -265,18 +259,55 @@ table.resource-table td.rate.falling {
 	padding-right: 5px;
 }
 
-div.building {
+/* Building, research and furnishing buttons, in the same card style as the smithing plans. Three states:
+   affordable (raised, brass edge), too-expensive (sunk, with a bar showing how close you are)
+   and over-limit (sunk and striped: costs more than can be stored, so saving up won't help).
+   Borders are the same width in every state, so nothing shifts */
+div.building,
+div.research,
+div.furnishing {
 	float: left;
 	margin: 5px;
-	padding: 5px;
+	padding: 5px 8px;
+	background: var(--inset-bg);
+	border: solid var(--stone-edge) 1px;
+	border-left: solid var(--stone-edge) 3px;
+	border-radius: 3px;
+	color: var(--muted);
 	cursor: default;
 }
 
-div.research {
-	float: left;
-	margin: 5px;
-	padding: 5px;
-	cursor: default;
+div.building.affordable,
+div.research.affordable,
+div.furnishing.affordable {
+	background: var(--panel-bg);
+	border-left-color: var(--brass);
+	color: var(--text-bright);
+	cursor: pointer;
+}
+
+div.building.affordable:hover,
+div.research.affordable:hover,
+div.furnishing.affordable:hover {
+	background: var(--tab-bg-hover);
+	border-color: var(--brass);
+}
+
+/* --afford (0-1) is set from js: how close you are to affording it */
+div.building.too-expensive,
+div.research.too-expensive,
+div.furnishing.too-expensive {
+	background-image: linear-gradient(var(--progress), var(--progress));
+	background-repeat: no-repeat;
+	background-position: left bottom;
+	background-size: calc(var(--afford, 0) * 100%) 2px;
+}
+
+div.building.over-limit,
+div.research.over-limit,
+div.furnishing.over-limit {
+	background: repeating-linear-gradient(45deg, var(--inset-bg) 0 6px, var(--stripe-b) 6px 12px);
+	border-left-color: var(--warning);
 }
 
 /* Tab strip across the top of a panel. The current panel is the active tab; the others are links (a.tab-header) to swap to them.
@@ -329,7 +360,7 @@ div.tabs .tab.active {
     user-select: none;
 }
 
-div#building-tooltip, div#research-tooltip, div#manufacturing-tooltip, div#job-tooltip {
+div#building-tooltip, div#research-tooltip, div#furnishings-tooltip, div#manufacturing-tooltip, div#job-tooltip {
 	width: 200px;
 	height: auto;
 	border: solid var(--tooltip-border) 2px;
@@ -345,18 +376,6 @@ div#building-tooltip, div#research-tooltip, div#manufacturing-tooltip, div#job-t
 
 .tooltip-bad {
 	color: var(--bad);
-}
-
-div.too-expensive {
-	border: outset var(--too-expensive-border) 5px;
-	background: var(--too-expensive-bg);
-	color: var(--muted);
-}
-
-div.affordable {
-	border: outset var(--affordable-border) 5px;
-	background: var(--affordable-bg);
-	color: var(--text-bright);
 }
 
 
@@ -401,8 +420,7 @@ div.section-head > span + span {
 	letter-spacing: normal;
 }
 
-/* Cards: the plans on the smithing panel and the spare tools on the tools panel share this look.
-   The ids keep these above the general .affordable/.too-expensive styles used for buildings */
+/* Cards: the plans on the smithing panel and the spare tools on the tools panel share this look */
 div#smithing-recipes div.card,
 div#tools-spare div.card,
 div#job-list div.card {
@@ -562,6 +580,21 @@ div.smith-none {
 .list-parent {
 	overflow: auto;
 	border: outset var(--stone-edge) 2px;
+}
+
+/* The dwarfs list on the tools panel, with a note underneath. Takes up the same room as a .half-column list box */
+div.tools-column {
+	float: left;
+	width: calc(40% + 24px);	/* .half-column's width, plus its padding and the list's border */
+	margin: 10px;
+}
+
+div.tools-column > div.list-parent {
+	padding: 10px;
+}
+
+div#wrong-tools {
+	margin-top: 4px;
 }
 
 .list-selected {

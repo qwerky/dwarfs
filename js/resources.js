@@ -32,6 +32,63 @@ resources = {
 			return Math.max(0, limit - resources.stuff[prop]);
 		},
 		
+		//Whether one resource in a cost is more than can ever be stored
+		isOverLimit: function(cost, prop) {
+			var limit = resources.limits[prop];
+			return limit !== undefined && cost[prop] > limit;
+		},
+
+		//Whether any of a cost is more than can ever be stored, so saving up won't help until there's more storage
+		anyOverLimit: function(cost) {
+			for (var prop in cost) {
+				if (resources.isOverLimit(cost, prop)) {
+					return true;
+				}
+			}
+			return false;
+		},
+
+		//How close you are to affording a cost, from 0 to 1, going by the resource you're furthest from
+		costProgress: function(cost) {
+			var progress = 1;
+			for (var prop in cost) {
+				if (cost[prop] > 0) {
+					progress = Math.min(progress, resources.stuff[prop] / cost[prop]);
+				}
+			}
+			return Math.max(0, progress);
+		},
+
+		//Styles a building or research button: "over-limit" if it can't be afforded until there's more storage,
+		//otherwise "affordable" or "too-expensive". progress (0-1) fills the bar along a too-expensive button
+		showCostState: function(el, cost, canAfford, progress) {
+			var state = resources.anyOverLimit(cost) ? "over-limit" : (canAfford ? "affordable" : "too-expensive");
+			el.toggleClass("affordable", state == "affordable");
+			el.toggleClass("too-expensive", state == "too-expensive");
+			el.toggleClass("over-limit", state == "over-limit");
+			el[0].style.setProperty("--afford", progress);	//jQuery 2's css() can't set custom properties
+		},
+
+		//Tooltip HTML for one line of a cost, highlighted if it's more than can be stored
+		costLine: function(cost, prop, amount) {
+			var cls = resources.isOverLimit(cost, prop) ? " class='tooltip-warning'" : "";
+			return "<span" + cls + ">" + prop + ": " + amount + "</span>";
+		},
+
+		//Tooltip HTML explaining which costs need more storage, or "" if none do
+		storageNote: function(cost) {
+			var short = [];
+			for (var prop in cost) {
+				if (resources.isOverLimit(cost, prop)) {
+					short.push(prop + " (limit " + resources.formatLimit(resources.limits[prop]) + ")");
+				}
+			}
+			if (short.length == 0) {
+				return "";
+			}
+			return "<span class='tooltip-warning smaller'>Needs more storage: " + short.join(", ") + "</span>";
+		},
+
 		//Shows each resource's amount, and if given this tick's changes, its rate per second
 		renderPanel: function(delta) {
 			for (var prop in resources.stuff) {
@@ -236,6 +293,7 @@ resources = {
 			
 			resources.renderPanel(delta);
 			research.renderPanel();
+			furnishings.renderPanel();
 			dwarfs.renderPanel();
 		},
 

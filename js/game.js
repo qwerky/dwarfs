@@ -10,7 +10,7 @@ game = {
 		//Builds a plain object holding only game state. Definitions (names, base costs, tooltips),
 		//functions and UI are never saved. Anything that can be worked out from this state is left out too:
 		// - job counts and citizen total come from the residents
-		// - job workspace comes from the number of buildings owned
+		// - job workspace and dwarf capacity come from the number of buildings owned (and furnishings bought)
 		// - building costs and space are the base values escalated by the number owned
 		// - tools in use come from the residents' tools
 		// - unlocked jobs, resources and tabs come from buildings owned and research done
@@ -20,7 +20,6 @@ game = {
 				savedAt: Date.now(),
 
 				dwarfs: {
-					capacity: dwarfs.capacity,
 					residents: []
 				},
 
@@ -38,6 +37,8 @@ game = {
 				},
 
 				research: {},
+
+				furnishings: {},
 
 				manufacturing: {
 					stock: {},
@@ -76,6 +77,14 @@ game = {
 				state.research[prop] = {
 					researched: idea.researched,
 					visible: idea.visible
+				};
+			}
+
+			for (var prop in furnishings.upgrades) {
+				var upgrade = furnishings.upgrades[prop];
+				state.furnishings[prop] = {
+					purchased: upgrade.purchased,
+					visible: upgrade.visible
 				};
 			}
 
@@ -135,7 +144,6 @@ game = {
 			}
 			
 			//Dwarfs. Job counts and workspace are worked out from the residents and buildings
-			dwarfs.capacity = num(state.dwarfs.capacity, dwarfs.capacity);
 			dwarfs.residents = [];
 			for (var i=0; i<state.dwarfs.residents.length; i++) {
 				var r = state.dwarfs.residents[i];
@@ -150,6 +158,7 @@ game = {
 			dwarfs.citizens = dwarfs.residents.length;
 			dwarfs.recountJobs();
 			dwarfs.calculateWorkspace();
+			dwarfs.calculateCapacity();	//furnishings that change it recalculate it again once they're re-run, below
 			tools.recountAssigned();
 			kingdom.calculateOrder();
 			
@@ -158,6 +167,12 @@ game = {
 			for (var prop in research.ideas) {
 				var saved = state.research[prop];
 				research.ideas[prop].researched = (saved && saved.researched === true) || false;
+			}
+			//Same for furnishings, so research doesn't put bought upgrades back in their list. Saves from before furnishings have none
+			var savedFurnishings = state.furnishings || {};
+			for (var prop in furnishings.upgrades) {
+				var saved = savedFurnishings[prop];
+				furnishings.upgrades[prop].purchased = (saved && saved.purchased === true) || false;
 			}
 			if (resources.foundMountain) {
 				resources.revealMountain();
@@ -184,6 +199,17 @@ game = {
 					} else {
 						research.unlock(idea);
 					}
+				}
+			}
+			//Furnishings: re-run bought upgrades, and put unbought ones that had been seen back in the list
+			for (var prop in furnishings.upgrades) {
+				var upgrade = furnishings.upgrades[prop];
+				var saved = savedFurnishings[prop];
+				if (upgrade.purchased) {
+					upgrade.action();
+					upgrade.visible = true;
+				} else if (saved && saved.visible === true) {
+					furnishings.unlock(upgrade);
 				}
 			}
 			//Saves from before Organisation existed may have order unlocked without it showing. Does nothing if it's already listed or researched

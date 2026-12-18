@@ -10,6 +10,7 @@
 		<script src="js/kingdom.js" type="text/javascript"></script>
 		<script src="js/resources.js" type="text/javascript"></script>
 		<script src="js/research.js" type="text/javascript"></script>
+		<script src="js/furnishings.js" type="text/javascript"></script>
 		<script src="js/manufacturing.js" type="text/javascript"></script>
 		<script src="js/tools.js" type="text/javascript"></script>
 		<script src="js/main.js" type="text/javascript"></script>
@@ -75,8 +76,11 @@
 						<a class="tab tab-header" data-tab="dwarfs-panel" href="#">Dwarfs</a>
 						<span class="tab active">Tools</span>
 					</div>
-					<div class="half-column brown-tinge height-200 list-parent">
-						<div id="tools-inuse" class="list-holder"></div>
+					<div class="tools-column">
+						<div class="brown-tinge height-200 list-parent">
+							<div id="tools-inuse" class="list-holder"></div>
+						</div>
+						<div id="wrong-tools" class="tooltip-bad smaller hidden"></div>
 					</div>
 					<div class="left">
 						<br/>
@@ -98,6 +102,7 @@
 						<span class="tab active">Kingdom</span>
 						<a class="tab tab-header hidden" data-tab="research-panel" href="#">Research</a>
 						<a class="tab tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
+						<a class="tab tab-header hidden" data-tab="furnishings-panel" href="#">Furnishings</a>
 					</div>
 					<table class="resource-table kingdom-stats left">
 						<colgroup>
@@ -125,9 +130,21 @@
 						<a class="tab tab-header" data-tab="kingdom-panel" href="#">Kingdom</a>
 						<span class="tab active">Research</span>
 						<a class="tab tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
+						<a class="tab tab-header hidden" data-tab="furnishings-panel" href="#">Furnishings</a>
 					</div>
 					<div id="research-items" class="left"></div>
 					<div id="research-tooltip" class="hidden"></div>
+				</div>
+
+				<div id="furnishings-panel" class="half-column big-border panel hidden">
+					<div class="tabs">
+						<a class="tab tab-header" data-tab="kingdom-panel" href="#">Kingdom</a>
+						<a class="tab tab-header hidden" data-tab="research-panel" href="#">Research</a>
+						<a class="tab tab-header hidden" data-tab="smithing-panel" href="#">Smithing</a>
+						<span class="tab active">Furnishings</span>
+					</div>
+					<div id="furnishings-items" class="left"></div>
+					<div id="furnishings-tooltip" class="hidden"></div>
 				</div>
 				
 				<div id="smithing-panel" class="half-column big-border panel hidden">
@@ -135,6 +152,7 @@
 						<a class="tab tab-header" data-tab="kingdom-panel" href="#">Kingdom</a>
 						<a class="tab tab-header" data-tab="research-panel" href="#">Research</a>
 						<span class="tab active">Smithing</span>
+						<a class="tab tab-header hidden" data-tab="furnishings-panel" href="#">Furnishings</a>
 					</div>
 					<div class="smithing-columns">
 						<div class="smithing-box">

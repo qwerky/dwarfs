@@ -45,6 +45,7 @@ function roll(a, b) {
 function renderPanels() {
 	kingdom.renderPanel();
 	research.renderPanel();
+	furnishings.renderPanel();
 	resources.renderPanel();
 	dwarfs.renderPanel();
 	manufacturing.renderPanel();

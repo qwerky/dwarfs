@@ -20,13 +20,12 @@ kingdom = {
 			$("div#kingdom-buildings").children().each(function() {
 				var index = $(this).data("index");
 				var b = kingdom.buildings[index];
-				if (kingdom.canAfford(b)) {
-					$(this).removeClass("too-expensive");
-					$(this).addClass("affordable");
-				} else {
-					$(this).removeClass("affordable");
-					$(this).addClass("too-expensive");
+				//Free space counts towards how close it is, like the resources
+				var progress = resources.costProgress(b.cost);
+				if (b.spaceRequired > 0) {
+					progress = Math.min(progress, kingdom.freeSpace / b.spaceRequired);
 				}
+				resources.showCostState($(this), b.cost, kingdom.canAfford(b), progress);
 			});
 		},
 		
@@ -136,6 +135,8 @@ kingdom = {
 		//Building definitions. Besides its data, a building can have:
 		// - jobSpace: the job it makes room for; each one owned allows one more dwarf in that job
 		// - storage: amounts each one bought adds to resource limits
+		// - populationCapacity: how many dwarfs each one owned houses
+		// - bonustooltip: text, or a function returning it if it depends on something that can change
 		// - action(): one-off effect, run once each time one is bought (not on load, so save its results)
 		// - unlocks(): what owning at least one opens up. Runs on every purchase and again on load, so it must be safe to repeat
 		buildings:[{
@@ -150,10 +151,11 @@ kingdom = {
 				},
 				name: "Quarters",
 				tooltip: "A place for dwarves to rest their heads",
-				bonustooltip: "+1 max dwarf capacity",
-				action: function() {
-					dwarfs.capacity++;
-				}
+				//Worked out when shown, as furnishings can change how many dwarfs each one houses
+				bonustooltip: function() {
+					return "+" + this.populationCapacity + " max dwarf capacity";
+				},
+				populationCapacity: 1
 			},{
 				// Workshop
 				key: "workshop",
@@ -194,6 +196,33 @@ kingdom = {
 					coal: 20,
 					copperore: 20,
 					copper: 10
+				},
+				//Enough store rooms and you start running out of places to put more: time to dig down
+				unlocks: function() {
+					if (kingdom.get("storeroom").owned >= constants.cellarUnlockStorerooms) {
+						kingdom.get("cellar").unlocked = true;
+					}
+				}
+			},{
+				// Cellar
+				key: "cellar",
+				owned: 0,
+				appeared: false,
+				unlocked: false,
+				spaceRequired: 15,
+				cost: {
+					stone: 40,
+					copper: 10
+				},
+				name: "Cellar",
+				tooltip: "A deep vaulted cellar with metal reinforced stone columns to hold up the roof.",
+				bonustooltip: "Increases resource limits",
+				//How much each one adds to the resource limits
+				storage: {
+					stone: 80,
+					coal: 30,
+					copperore: 30,
+					copper: 20
 				}
 			},{
 				// Library
@@ -279,6 +308,7 @@ kingdom = {
 				jobSpace: "supervising",
 				unlocks: function() {
 					$("#foreman-prof").removeClass("hidden");
+				research.unlock(research.ideas.jobsheets);
 				}
 			}
 		],
@@ -326,7 +356,8 @@ kingdom = {
 				b.unlocks();
 			}
 			dwarfs.calculateWorkspace();
-			
+			dwarfs.calculateCapacity();
+
 			var tooltip = $("div#building-tooltip");
 			kingdom.setToolTipContent(b, tooltip);
 			
@@ -362,10 +393,15 @@ kingdom = {
 		//Sets the content of the building tooltip
 		setToolTipContent: function(b, tooltip) {
 			tooltip.html("<span>" + b.tooltip + "</span><br/>");
-			tooltip.append("<span class='dark-grey smaller'>" + b.bonustooltip + "</span><hr/>");
+			var bonus = typeof b.bonustooltip === "function" ? b.bonustooltip() : b.bonustooltip;
+			tooltip.append("<span class='dark-grey smaller'>" + bonus + "</span><hr/>");
 			tooltip.append("<span>space required: " + b.spaceRequired.toFixed(2) + "</span>");
 			for (var prop in b.cost) {
-				tooltip.append("<br/><span>" + prop + ": " + b.cost[prop].toFixed(2) + "</span>");
+				tooltip.append("<br/>" + resources.costLine(b.cost, prop, b.cost[prop].toFixed(2)));
+			}
+			var note = resources.storageNote(b.cost);
+			if (note) {
+				tooltip.append("<br/>" + note);
 			}
 			tooltip.removeClass("hidden");
 		}

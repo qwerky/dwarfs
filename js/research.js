@@ -158,6 +158,36 @@ research = {
 				action: function() {
 					kingdom.get("foremansoffice").unlocked = true;
 				}
+			},
+			jobsheets: {
+				key: "jobsheets",
+				researched: false,
+				visible: false,
+				cost: {
+					research: 1000
+				},
+				name: "Job Sheets",
+				description: "Write down who's doing what, and what they need to do it",
+				bonustooltip: "Dwarfs with the right tool are put in a job first, and taken out of it last",
+				//The tool rules themselves need nothing here: dwarfs.assignJob() and unassignJob() check whether this has been researched
+				action: function() {
+					research.unlock(research.ideas.furnishings);
+				}
+			},
+			furnishings: {
+				key: "furnishings",
+				researched: false,
+				visible: false,
+				cost: {
+					research: 1100
+				},
+				name: "Furnishings",
+				description: "The mountain is looking pretty sparse",
+				bonustooltip: "Unlocks building improvements.",
+				action: function() {
+					furnishings.reveal();
+					furnishings.unlock(furnishings.upgrades.stonebunks);
+				}
 			}
 		},
 		
@@ -165,13 +195,7 @@ research = {
 			$("div#research-items").children().each(function() {
 				var key = $(this).data("idea");
 				var idea = research.ideas[key];
-				if (research.canAfford(idea)) {
-					$(this).removeClass("too-expensive");
-					$(this).addClass("affordable");
-				} else {
-					$(this).removeClass("affordable");
-					$(this).addClass("too-expensive");
-				}
+				resources.showCostState($(this), idea.cost, research.canAfford(idea), resources.costProgress(idea.cost));
 			});
 		},
 		
@@ -224,8 +248,9 @@ research = {
 			tooltip.html("<span>" + idea.description + "</span><br/>");
 			tooltip.append("<span class='dark-grey smaller'>" + idea.bonustooltip + "</span><hr/>");
 			for (var prop in idea.cost) {
-				tooltip.append("<span>" + prop + ": " + idea.cost[prop] + "</span><br/>");
+				tooltip.append(resources.costLine(idea.cost, prop, idea.cost[prop]) + "<br/>");
 			}
+			tooltip.append(resources.storageNote(idea.cost));
 			tooltip.removeClass("hidden");
 		}
 };

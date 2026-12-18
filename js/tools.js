@@ -34,11 +34,25 @@ tools = {
 			}
 		},
 		
+		//Whether a tool helps with a job. Diggers use mining tools as well as digging ones
+		suitsJob: function(key, job) {
+			if (key == null || job == null) {
+				return false;
+			}
+			var toolJob = manufacturing.recipes[key].job;
+			return toolJob == job || (job == "digging" && toolJob == "mining");
+		},
+
 		renderPanel: function() {
 			var inuseDiv = $("div#tools-inuse");
 			inuseDiv.empty();
+			var wrongTools = 0;
 			for (var i=0; i<dwarfs.residents.length; i++) {
 				var d = dwarfs.residents[i];
+				//Idle dwarfs aren't using their tool, so it can't be the wrong one
+				if (d.tool != null && d.job != null && !tools.suitsJob(d.tool, d.job)) {
+					wrongTools++;
+				}
 				var job = "";
 				if (d.job != null) {
 					job = d.job;
@@ -49,6 +63,12 @@ tools = {
 				}
 				inuseDiv.append("<div class='list-select' data-key='" + i + "'><span class='left'>" + d.name + "<br/><span class='dark-grey smaller pad-sides'>" + job + "</span></span><span class='right dark-green'>" + tool + "</span><div class='clear'/><hr/></div>");
 			}
+
+			//With Job Sheets, warn about dwarfs whose tool doesn't help with their job
+			var showWarning = research.ideas.jobsheets.researched && wrongTools > 0;
+			$("div#wrong-tools")
+				.text(wrongTools + (wrongTools == 1 ? " dwarf has" : " dwarfs have") + " the wrong tool")
+				.toggleClass("hidden", !showWarning);
 			
 			//Spare tools, as cards like the plans on the smithing panel
 			var spareDiv = $("div#tools-spare");

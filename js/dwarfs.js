@@ -1,6 +1,7 @@
 dwarfs = {
 		citizens: 0,	// how many dwarfs you have
-		capacity: 1,	// max dwarfs in kingdom
+		capacity: constants.baseCapacity,	// max dwarfs in kingdom. Worked out by calculateCapacity(), not saved
+		cheatCapacity: 0,	// extra room added by the influx cheat
 		
 		//Array of all the dwarfs in the kingdom
 		residents: [
@@ -50,6 +51,19 @@ dwarfs = {
 			}
 		},
 
+		//Works out how many dwarfs the kingdom has room for from the buildings owned. Call it whenever
+		//buildings are bought, or something (eg a furnishing) changes how many dwarfs a building houses
+		calculateCapacity: function() {
+			var capacity = constants.baseCapacity + dwarfs.cheatCapacity;
+			for (var i=0; i<kingdom.buildings.length; i++) {
+				var b = kingdom.buildings[i];
+				if (b.populationCapacity) {
+					capacity += b.owned * b.populationCapacity;
+				}
+			}
+			dwarfs.capacity = capacity;
+		},
+
 		//Works out how many dwarfs each job has room for from the buildings owned.
 		//Jobs with no limit (-1) are left alone.
 		calculateWorkspace: function() {
@@ -95,36 +109,73 @@ dwarfs = {
 					d.job = "foraging";
 					dwarfs.jobs.foraging++;
 					kingdom.calculateOrder();
+					tools.renderPanel();	//they're still holding their old tool
 					logEvent(d.name + " is too hungry to continue " + oldJob);
 					return d;
 				}
 			}
 		},
 		
+		//Puts an idle dwarf in the job. With Job Sheets, idle dwarfs carrying a tool for the job go first
 		assignJob: function(job) {
-			for (var i=0; i<dwarfs.residents.length; i++) {
-				var d = dwarfs.residents[i];
-				if (d.job == null) {
-					d.job = job;
-					dwarfs.jobs[job]++;
-					kingdom.calculateOrder();
-					tools.renderPanel();
-					return d;
-				}
+			var d = null;
+			if (research.ideas.jobsheets.researched) {
+				d = dwarfs.findResident(function(r) {
+					return r.job == null && tools.suitsJob(r.tool, job);
+				});
 			}
+			if (d == null) {
+				d = dwarfs.findResident(function(r) {
+					return r.job == null;
+				});
+			}
+			if (d == null) {
+				return;
+			}
+			d.job = job;
+			dwarfs.jobs[job]++;
+			kingdom.calculateOrder();
+			tools.renderPanel();
+			return d;
 		},
-		
+
+		//Takes a dwarf out of the job. With Job Sheets, dwarfs carrying a tool for some other job go first
+		//(they may have something better to do), then dwarfs with no tool, and those with the right tool last
 		unassignJob: function(job) {
-			for (var i=0; i<dwarfs.residents.length; i++) {
-				var d = dwarfs.residents[i];
-				if (d.job == job) {
-					d.job = null;
-					dwarfs.jobs[job]--;
-					kingdom.calculateOrder();
-					tools.renderPanel();
-					return d;
+			var d = null;
+			if (research.ideas.jobsheets.researched) {
+				d = dwarfs.findResident(function(r) {
+					return r.job == job && r.tool != null && !tools.suitsJob(r.tool, job);
+				});
+				if (d == null) {
+					d = dwarfs.findResident(function(r) {
+						return r.job == job && r.tool == null;
+					});
 				}
 			}
+			if (d == null) {
+				d = dwarfs.findResident(function(r) {
+					return r.job == job;
+				});
+			}
+			if (d == null) {
+				return;
+			}
+			d.job = null;
+			dwarfs.jobs[job]--;
+			kingdom.calculateOrder();
+			tools.renderPanel();
+			return d;
+		},
+
+		//The first resident that matches, or null
+		findResident: function(matches) {
+			for (var i=0; i<dwarfs.residents.length; i++) {
+				if (matches(dwarfs.residents[i])) {
+					return dwarfs.residents[i];
+				}
+			}
+			return null;
 		},
 		
 		//Why another dwarf can't be put in this job right now, or null if one can
@@ -430,7 +481,8 @@ $(document).ready(function() {
 	}
 	
 	$("button#influx").click(function() {
-		dwarfs.capacity += 10;
+		dwarfs.cheatCapacity += 10;
+		dwarfs.calculateCapacity();
 		dwarfs.addCitizen();
 		dwarfs.addCitizen();
 		dwarfs.addCitizen();

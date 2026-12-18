@@ -38,6 +38,12 @@ constants = {
 		orderPerJobGroup: 1,
 		//How much each foreman (supervising dwarf) removes from every job's penalty
 		orderPerSupervisor: 1,
+		//Room for this many dwarfs before any buildings
+		baseCapacity: 1,
+
+		//How many store rooms must be built before cellars are unlocked
+		cellarUnlockStorerooms: 9,
+
 		//Order scales resource production as a percentage (100 = normal), up to this cap
 		orderProductionCap: 200
 };
